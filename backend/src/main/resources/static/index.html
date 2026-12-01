@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Quitter · A little better, every single day</title>
+  <style>
+    :root {
+      --bg-light: linear-gradient(135deg, #FFF8F3 0%, #F6DCEB 52%, #E9E1F8 100%);
+      --bg-dark: linear-gradient(135deg, #231D29 0%, #2E2538 55%, #1F1A24 100%);
+      --card-bg: #FFFFFF;
+      --card-tint: #E9E1F8;
+      --text-main: #51465B;
+      --text-muted: #7B6C88;
+      --accent: #D88FB6;
+      --lavender: #CDBBEF;
+      --success: #A9D7B5;
+      --border: rgba(205, 187, 239, 0.55);
+      color-scheme: light dark;
+      accent-color: #D88FB6;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --card-bg: #31273D;
+        --card-tint: #3D314B;
+        --text-main: #F5ECF7;
+        --text-muted: #C7B9D4;
+        --border: #4F3E63;
+      }
+    }
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --card-bg: light-dark(#FFFFFF, #31273D);
+        --card-tint: light-dark(#E9E1F8, #3D314B);
+        --text-main: light-dark(#51465B, #F5ECF7);
+        --text-muted: light-dark(#7B6C88, #C7B9D4);
+        --border: light-dark(rgba(205, 187, 239, 0.55), #4F3E63);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: "SF Pro Rounded", "Avenir Next", system-ui, -apple-system, sans-serif;
+      color: var(--text-main);
+      background: var(--bg-light);
+      padding: 24px;
+    }
+    @media (prefers-color-scheme: dark) {
+      body { background: var(--bg-dark); }
+    }
+    .wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 18px; }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 10px 28px rgba(81, 70, 91, 0.08);
+    }
+    .tint { background: var(--card-tint); }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    h1, h2, h3 { margin: 0 0 8px; }
+    .muted { color: var(--text-muted); font-size: 0.92rem; }
+    .stat-num { font-size: 1.75rem; font-weight: 800; }
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.94rem;
+    }
+    .primary { background: linear-gradient(90deg, #D88FB6, #CDBBEF); color: #fff; }
+    .secondary { background: var(--card-bg); color: var(--text-main); border: 1.5px solid var(--lavender); }
+    .success { background: var(--success); color: #1E3B27; }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1.2px solid var(--lavender);
+      background: transparent;
+      color: inherit;
+      font: inherit;
+    }
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      background: var(--card-bg);
+      color: var(--text-main);
+      max-width: 520px;
+      width: calc(100% - 32px);
+      padding: 24px;
+    }
+    dialog:modal { overscroll-behavior: contain; }
+    dialog::backdrop {
+      background: rgba(35, 29, 41, 0.45);
+      overflow: hidden;
+      overscroll-behavior: contain;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section id="auth-section" class="card">
+      <h1>quitter 🌸</h1>
+      <p class="muted">Ready to bloom again? You don't have to change your whole life today. Just take the first step.</p>
+      <div class="grid" style="margin-top:14px;">
+        <div class="card tint">
+          <h3>Create Account</h3>
+          <div style="display:grid;gap:8px;">
+            <input id="reg-name" placeholder="Your name (e.g. Jayanti)">
+            <input id="reg-email" type="email" placeholder="Email">
+            <input id="reg-pass" type="password" placeholder="Password (6+ chars)">
+            <input id="reg-cigs" type="number" value="5" min="1" placeholder="Baseline cigs/day">
+            <input id="reg-price" type="number" value="20" min="1" placeholder="Price per cig (₹)">
+            <button type="button" class="primary" onclick="registerUser()">Get Started ♡</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Sign In</h3>
+          <div style="display:grid;gap:8px;">
+            <input id="login-email" type="email" placeholder="Email">
+            <input id="login-pass" type="password" placeholder="Password">
+            <button type="button" class="secondary" onclick="loginUser()">Sign In</button>
+          </div>
+        </div>
+      </div>
+      <p id="auth-msg" class="muted" style="margin-top:10px;"></p>
+      <button type="button" class="secondary" onclick="openSupport()">💛 Get Professional Help (1800-11-2356)</button>
+    </section>
+
+    <section id="app-section" class="hidden" style="display:grid;gap:16px;">
+      <div class="card row" style="justify-content:space-between;">
+        <div>
+          <h1 id="greeting">Hello! 🌷</h1>
+          <p id="daily-note" class="muted">Today is another chance to bloom.</p>
+        </div>
+        <div class="row">
+          <button type="button" class="primary" onclick="openEmergency()">🆘 I WANT TO SMOKE</button>
+          <button type="button" class="success" onclick="logSmokeFree()">Check-in Smoke-Free 🌸</button>
+          <button type="button" class="secondary" onclick="openSupport()">💛 Help</button>
+          <button type="button" class="secondary" onclick="signOut()">Sign Out</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card"><div class="muted">Smoked today</div><div id="st-smoked" class="stat-num">0</div></div>
+        <div class="card"><div class="muted">Saved today</div><div id="st-saved" class="stat-num">₹0</div></div>
+        <div class="card"><div class="muted">Avoided today</div><div id="st-avoided" class="stat-num">0</div></div>
+        <div class="card"><div class="muted">Cravings resisted</div><div id="st-cravings" class="stat-num">0</div></div>
+        <div class="card"><div class="muted">Current streak</div><div id="st-streak" class="stat-num">0d</div></div>
+      </div>
+
+      <div class="card tint">
+        <h3>Talk to Lumi ✨</h3>
+        <div class="row" style="margin-top:8px;">
+          <input id="lumi-input" placeholder="Tell Lumi how you feel..." style="flex:1;">
+          <button type="button" class="primary" onclick="askLumi()">Ask Lumi</button>
+        </div>
+        <p id="lumi-reply" class="muted" style="margin-top:10px;"></p>
+      </div>
+
+      <div class="card">
+        <h3>Log Smoking Event (No Shame)</h3>
+        <div class="row">
+          <input id="log-count" type="number" value="1" min="1" style="max-width:110px;">
+          <input id="log-trigger" placeholder="Trigger (e.g. After meals, Bored)" style="flex:1;">
+          <button type="button" class="secondary" onclick="logSmoked()">Record Entry</button>
+        </div>
+        <p id="log-msg" class="muted" style="margin-top:8px;"></p>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="support-dialog" aria-labelledby="support-title">
+    <h1 id="support-title">Get Professional Help</h1>
+    <p id="support-body" class="muted">Loading verified resources...</p>
+    <form method="dialog"><button class="primary" autofocus>Close</button></form>
+  </dialog>
+
+  <dialog id="craving-dialog" aria-labelledby="craving-title">
+    <h1 id="craving-title">Pause &amp; Breathe 🌸</h1>
+    <p class="muted">Inhale 4s · Hold 4s · Exhale 6s. Let's ride the next 5 minutes together.</p>
+    <div id="timer-display" style="font-size:2.3rem;font-weight:800;margin:10px 0;">05:00</div>
+    <div class="row">
+      <button type="button" class="primary" onclick="startCravingTimer()">Start 5-Min Timer</button>
+      <button type="button" class="success" onclick="finishCravingPassed()">Craving Passed 🌸</button>
+      <form method="dialog"><button class="secondary">Close</button></form>
+    </div>
+  </dialog>
+
+  <script>
+    let token = localStorage.getItem('quitter_jwt') || '';
+    let timerId = null;
+    let seconds = 300;
+    let activeCravingId = null;
+
+    if (token) loadDashboard();
+
+    async function api(path, method = 'GET', body = null) {
+      const headers = { 'Content-Type': 'application/json' };
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      const res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : null });
+      const text = await res.text();
+      const data = text ? JSON.parse(text) : {};
+      if (!res.ok) throw new Error(data.message || 'Request failed');
+      return data;
+    }
+
+    async function registerUser() {
+      try {
+        const res = await api('/api/auth/register', 'POST', {
+          name: document.getElementById('reg-name').value || 'Friend',
+          email: document.getElementById('reg-email').value,
+          password: document.getElementById('reg-pass').value,
+          baselineDailyCigarettes: Number(document.getElementById('reg-cigs').value || 5),
+          pricePerCigarette: Number(document.getElementById('reg-price').value || 20),
+          currencySymbol: '₹'
+        });
+        token = res.token;
+        localStorage.setItem('quitter_jwt', token);
+        loadDashboard();
+      } catch (e) { document.getElementById('auth-msg').textContent = e.message; }
+    }
+
+    async function loginUser() {
+      try {
+        const res = await api('/api/auth/login', 'POST', {
+          email: document.getElementById('login-email').value,
+          password: document.getElementById('login-pass').value
+        });
+        token = res.token;
+        localStorage.setItem('quitter_jwt', token);
+        loadDashboard();
+      } catch (e) { document.getElementById('auth-msg').textContent = e.message; }
+    }
+
+    async function loadDashboard() {
+      try {
+        const d = await api('/api/smoking/dashboard');
+        document.getElementById('auth-section').classList.add('hidden');
+        document.getElementById('app-section').classList.remove('hidden');
+        document.getElementById('greeting').textContent = d.greeting + ' 🌷';
+        document.getElementById('daily-note').textContent = d.dailyMotivationalMessage;
+        document.getElementById('st-smoked').textContent = d.smokedToday;
+        document.getElementById('st-saved').textContent = d.currencySymbol + Math.round(d.savedToday);
+        document.getElementById('st-avoided').textContent = d.avoidedToday;
+        document.getElementById('st-cravings').textContent = d.totalCravingsResisted;
+        document.getElementById('st-streak').textContent = d.currentSmokeFreeStreak + 'd 🌸';
+      } catch {
+        signOut();
+      }
+    }
+
+    async function logSmokeFree() {
+      const today = new Date().toISOString().slice(0, 10);
+      const res = await api('/api/smoking/logs', 'POST', { logDate: today, smoked: false, cigaretteCount: 0, triggerReason: 'Smoke-free check-in' });
+      document.getElementById('log-msg').textContent = res.supportiveMessage;
+      loadDashboard();
+    }
+
+    async function logSmoked() {
+      const today = new Date().toISOString().slice(0, 10);
+      const res = await api('/api/smoking/logs', 'POST', {
+        logDate: today,
+        smoked: true,
+        cigaretteCount: Number(document.getElementById('log-count').value || 1),
+        triggerReason: document.getElementById('log-trigger').value || 'Unspecified'
+      });
+      document.getElementById('log-msg').textContent = res.supportiveMessage;
+      loadDashboard();
+    }
+
+    async function askLumi() {
+      const msg = document.getElementById('lumi-input').value.trim();
+      if (!msg) return;
+      document.getElementById('lumi-reply').textContent = 'Lumi is thinking gently...';
+      const reply = await api('/api/lumi/chat', 'POST', { message: msg });
+      document.getElementById('lumi-reply').textContent = 'Lumi: ' + reply.content;
+      document.getElementById('lumi-input').value = '';
+    }
+
+    async function openSupport() {
+      const dlg = document.getElementById('support-dialog');
+      dlg.showModal();
+      const s = await api('/api/support/resources');
+      document.getElementById('support-body').innerHTML =
+        `<p>${s.guidanceNote}</p>` +
+        s.resources.map(r => `<p><strong>${r.title}</strong> (${r.phoneOrTiming})<br>${r.description}</p>`).join('');
+    }
+
+    function openEmergency() {
+      seconds = 300;
+      document.getElementById('timer-display').textContent = '05:00';
+      document.getElementById('craving-dialog').showModal();
+    }
+
+    async function startCravingTimer() {
+      clearInterval(timerId);
+      const started = await api('/api/cravings', 'POST', { initialIntensity: 7, triggerType: 'Urge', timerDurationSeconds: 300, roundNumber: 1 });
+      activeCravingId = started.id;
+      timerId = setInterval(() => {
+        if (seconds > 0) {
+          seconds--;
+          const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+          const s = String(seconds % 60).padStart(2, '0');
+          document.getElementById('timer-display').textContent = `${m}:${s}`;
+        }
+      }, 1000);
+    }
+
+    async function finishCravingPassed() {
+      clearInterval(timerId);
+      if (activeCravingId) {
+        await api(`/api/cravings/${activeCravingId}/complete`, 'PUT', { postTimerIntensity: 2, cravingPassed: true });
+      }
+      document.getElementById('craving-dialog').close();
+      loadDashboard();
+    }
+
+    function signOut() {
+      token = '';
+      localStorage.removeItem('quitter_jwt');
+      document.getElementById('app-section').classList.add('hidden');
+      document.getElementById('auth-section').classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
