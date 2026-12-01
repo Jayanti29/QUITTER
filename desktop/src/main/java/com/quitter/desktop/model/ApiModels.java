@@ -1,5 +1,7 @@
 package com.quitter.desktop.model;
 
+import java.time.DayOfWeek;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -8,185 +10,127 @@ public final class ApiModels {
     private ApiModels() {}
 
     public record RegisterRequest(
-            String name,
-            String email,
-            String password,
-            Integer age,
-            String occupation,
-            String dailyRoutine,
-            Integer baselineDailyCigarettes,
-            Double pricePerCigarette,
-            String currencySymbol,
-            LocalDate desiredQuitDate,
-            LocalTime wakeUpTime,
-            LocalTime sleepTime
+            String name, String email, String password, Integer age, String occupation,
+            String dailyRoutine, Integer baselineDailyCigarettes, Double pricePerCigarette,
+            String currencySymbol, LocalDate desiredQuitDate, LocalTime wakeUpTime, LocalTime sleepTime
     ) {}
 
     public record LoginRequest(String email, String password) {}
 
     public record UserSummary(
-            Long id,
-            String name,
-            String email,
-            Integer age,
-            String occupation,
-            String dailyRoutine,
-            String preferredLanguage,
-            LocalTime wakeUpTime,
-            LocalTime sleepTime,
-            String personalityTraits,
-            String interests,
-            String goals,
-            String triggers,
-            String aiProfileSummary,
-            String latestMood,
-            boolean onboardingCompleted,
-            boolean aiConsentGranted,
-            boolean darkModeEnabled,
-            int longestStreakDays
+            Long id, String name, String email, Integer age, String occupation, String dailyRoutine,
+            String preferredLanguage, LocalTime wakeUpTime, LocalTime sleepTime,
+            String personalityTraits, String interests, String goals, String triggers,
+            String aiProfileSummary, String latestMood, boolean onboardingCompleted,
+            boolean aiConsentGranted, boolean darkModeEnabled, int longestStreakDays
     ) {}
 
     public record AuthResponse(String token, UserSummary user) {}
 
     public record OnboardingRequest(
-            String name,
-            Integer age,
-            String occupation,
-            String dailyRoutine,
-            String preferredLanguage,
-            LocalTime wakeUpTime,
-            LocalTime sleepTime,
-            int dailyCigarettes,
-            int cigarettesPerPack,
-            double pricePerCigarette,
-            String currencySymbol,
-            Integer yearsSmoking,
-            String preferredSmokingTimes,
-            Integer previousQuitAttempts,
-            String mainReasons,
-            String quittingApproach,
-            LocalDate desiredQuitDate,
-            String triggers,
-            String personalityTraits,
-            String interests,
-            String goals,
-            boolean aiConsentGranted,
-            boolean darkModeEnabled
+            String name, Integer age, String occupation, String dailyRoutine, String preferredLanguage,
+            LocalTime wakeUpTime, LocalTime sleepTime, int dailyCigarettes, int cigarettesPerPack,
+            double pricePerCigarette, String currencySymbol, Integer yearsSmoking, String preferredSmokingTimes,
+            Integer previousQuitAttempts, String mainReasons, String quittingApproach, LocalDate desiredQuitDate,
+            String triggers, String personalityTraits, String interests, String goals,
+            boolean aiConsentGranted, boolean darkModeEnabled
     ) {}
 
     public record ProfileUpdateRequest(
-            String name,
-            Integer age,
-            String occupation,
-            String dailyRoutine,
-            String preferredLanguage,
-            LocalTime wakeUpTime,
-            LocalTime sleepTime,
-            String triggers,
-            String personalityTraits,
-            String interests,
-            String goals,
-            boolean aiConsentGranted,
-            boolean darkModeEnabled
+            String name, Integer age, String occupation, String dailyRoutine, String preferredLanguage,
+            LocalTime wakeUpTime, LocalTime sleepTime, String triggers, String personalityTraits,
+            String interests, String goals, boolean aiConsentGranted, boolean darkModeEnabled
     ) {}
 
     public record BaselineResponse(
-            Long id,
-            int dailyCigarettes,
-            int cigarettesPerPack,
-            double pricePerCigarette,
-            String currencySymbol,
-            Integer yearsSmoking,
-            String preferredSmokingTimes,
-            Integer previousQuitAttempts,
-            String mainReasons,
-            String quittingApproach,
-            LocalDate desiredQuitDate
+            Long id, int dailyCigarettes, int cigarettesPerPack, double pricePerCigarette,
+            String currencySymbol, Integer yearsSmoking, String preferredSmokingTimes,
+            Integer previousQuitAttempts, String mainReasons, String quittingApproach, LocalDate desiredQuitDate
     ) {}
 
     public record ProfileResponse(UserSummary user, BaselineResponse baseline) {}
 
     public record LogSmokingRequest(
-            LocalDate logDate,
-            LocalTime eventTime,
-            String timezone,
-            Boolean smoked,
-            int cigaretteCount,
-            String triggerReason,
-            String mood,
-            String notes
+            LocalDate logDate, LocalTime eventTime, String timezone, Boolean smoked,
+            int cigaretteCount, String triggerReason, String mood, String notes
     ) {}
 
     public record UpdateBaselineRequest(
-            int dailyCigarettes,
-            int cigarettesPerPack,
-            double pricePerCigarette,
-            String currencySymbol,
-            Integer yearsSmoking,
-            String preferredSmokingTimes,
-            Integer previousQuitAttempts,
-            String mainReasons,
-            String quittingApproach,
-            LocalDate desiredQuitDate
+            int dailyCigarettes, int cigarettesPerPack, double pricePerCigarette, String currencySymbol,
+            Integer yearsSmoking, String preferredSmokingTimes, Integer previousQuitAttempts,
+            String mainReasons, String quittingApproach, LocalDate desiredQuitDate
     ) {}
 
     public record SmokingLogResponse(
-            Long id,
-            LocalDate logDate,
-            LocalTime eventTime,
-            String timezone,
-            boolean smoked,
-            int cigaretteCount,
-            String triggerReason,
-            String mood,
-            String notes,
-            int baselineCigarettesSnapshot,
-            double pricePerCigaretteSnapshot
+            Long id, LocalDate logDate, LocalTime eventTime, String timezone, boolean smoked,
+            int cigaretteCount, String triggerReason, String mood, String notes,
+            int baselineCigarettesSnapshot, double pricePerCigaretteSnapshot
     ) {}
 
     public record DailySummary(
-            LocalDate date,
-            int cigarettesSmoked,
-            int cigarettesAvoided,
-            double estimatedMoneySaved,
-            double reductionPercentage,
-            String status
+            LocalDate date, int cigarettesSmoked, int cigarettesAvoided,
+            double estimatedMoneySaved, double reductionPercentage, String status
     ) {}
 
     public record DashboardResponse(
-            String userName,
-            LocalDate currentDate,
-            String greeting,
-            String dailyMotivationalMessage,
-            String latestMood,
-            String currencySymbol,
-            int baselineDailyCigarettes,
-            double pricePerCigarette,
-            int smokedToday,
-            int avoidedToday,
-            double savedToday,
-            double todayReductionPercent,
-            String todayStatus,
-            int currentSmokeFreeStreak,
-            int longestSmokeFreeStreak,
-            int totalSmokeFreeDays,
-            int totalCigarettesAvoided,
-            double totalEstimatedMoneySaved,
-            int weeklyCigarettes,
-            int monthlyCigarettes,
-            String savingsEstimateLabel,
+            String userName, LocalDate currentDate, String greeting, String dailyMotivationalMessage,
+            String latestMood, String currencySymbol, int baselineDailyCigarettes, double pricePerCigarette,
+            int smokedToday, int avoidedToday, double savedToday, double todayReductionPercent,
+            String todayStatus, int currentSmokeFreeStreak, int longestSmokeFreeStreak,
+            int totalSmokeFreeDays, int totalCigarettesAvoided, double totalEstimatedMoneySaved,
+            int weeklyCigarettes, int monthlyCigarettes, String savingsEstimateLabel,
             List<DailySummary> recentDays
     ) {}
 
-    public record LogMutationResponse(
-            SmokingLogResponse log,
-            String supportiveMessage,
-            DashboardResponse dashboard
-    ) {}
+    public record LogMutationResponse(SmokingLogResponse log, String supportiveMessage, DashboardResponse dashboard) {}
 
     public record MoodCheckInRequest(String mood) {}
     public record LumiReply(String mood, String message) {}
 
     public record QuitlineResource(String title, String phoneOrTiming, String description, String officialUrl) {}
     public record SupportBundle(String headline, String guidanceNote, List<QuitlineResource> resources) {}
+
+    // Phase 2 models
+    public record TimetableEventRequest(
+            String title, String category, DayOfWeek dayOfWeek, LocalDate specificDate,
+            LocalTime startTime, LocalTime endTime, boolean recurring, boolean completed,
+            boolean missed, int reminderMinutesBefore, String notes
+    ) {}
+
+    public record RescheduleRequest(LocalTime newStartTime, LocalTime newEndTime, LocalDate newDate, DayOfWeek newDayOfWeek) {}
+
+    public record TimetableEventResponse(
+            Long id, String title, String category, DayOfWeek dayOfWeek, LocalDate specificDate,
+            LocalTime startTime, LocalTime endTime, boolean recurring, boolean completed,
+            boolean missed, int reminderMinutesBefore, String notes, String googleEventId
+    ) {}
+
+    public record HabitRequest(String title, String category) {}
+    public record HabitResponse(Long id, String title, String category, int currentStreak, LocalDate lastCompletedDate, int totalCompletions, boolean completedToday) {}
+
+    public record JournalRequest(
+            LocalDate entryDate, String mood, int anxietyLevel, boolean experiencedCraving, boolean smoked,
+            String anxiousAbout, String beforeCraving, String whatHelpedResist, String gratefulFor,
+            String improveTomorrow, String freeText, boolean excludeFromAi
+    ) {}
+
+    public record JournalResponse(
+            Long id, LocalDate entryDate, String mood, int anxietyLevel, boolean experiencedCraving, boolean smoked,
+            String anxiousAbout, String beforeCraving, String whatHelpedResist, String gratefulFor,
+            String improveTomorrow, String freeText, boolean excludeFromAi, Instant createdAt
+    ) {}
+
+    public record GoalRequest(String title, double targetAmount, String rewardDescription) {}
+    public record GoalResponse(Long id, String title, double targetAmount, String rewardDescription, boolean unlocked, boolean redeemed, double progressPercent) {}
+
+    public record SavingsSummaryResponse(
+            String currencySymbol, double dailySavings, double weeklySavings, double monthlySavings,
+            double totalEstimatedSavings, double redeemedAmount, double availableRewardBalance,
+            int totalCigarettesAvoided, double projectedAnnualSpendAtBaseline, List<GoalResponse> goals
+    ) {}
+
+    public record ExpenseCalculationResponse(
+            int dailyCigarettes, double pricePerCigarette, double dailyCost,
+            double weeklyCost, double monthlyCost, double yearlyCost
+    ) {}
 }

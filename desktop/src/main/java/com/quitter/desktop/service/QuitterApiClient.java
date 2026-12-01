@@ -40,20 +40,6 @@ public class QuitterApiClient {
         this.jwtToken = null;
     }
 
-    public boolean isBackendHealthy() {
-        try {
-            HttpRequest req = HttpRequest.newBuilder()
-                    .uri(URI.create(baseUrl + "/api/health"))
-                    .timeout(Duration.ofSeconds(3))
-                    .GET()
-                    .build();
-            HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
-            return res.statusCode() == 200;
-        } catch (Exception ex) {
-            return false;
-        }
-    }
-
     public AuthResponse register(RegisterRequest payload) {
         AuthResponse res = sendJson("POST", "/api/auth/register", payload, AuthResponse.class, false);
         this.jwtToken = res.token();
@@ -66,89 +52,80 @@ public class QuitterApiClient {
         return res;
     }
 
-    public ProfileResponse getProfile() {
-        return sendGet("/api/profile", ProfileResponse.class, true);
-    }
-
-    public ProfileResponse completeOnboarding(OnboardingRequest payload) {
-        return sendJson("PUT", "/api/profile/onboarding", payload, ProfileResponse.class, true);
-    }
-
-    public ProfileResponse updateProfile(ProfileUpdateRequest payload) {
-        return sendJson("PUT", "/api/profile", payload, ProfileResponse.class, true);
-    }
+    public ProfileResponse getProfile() { return sendGet("/api/profile", ProfileResponse.class, true); }
+    public ProfileResponse completeOnboarding(OnboardingRequest payload) { return sendJson("PUT", "/api/profile/onboarding", payload, ProfileResponse.class, true); }
+    public ProfileResponse updateProfile(ProfileUpdateRequest payload) { return sendJson("PUT", "/api/profile", payload, ProfileResponse.class, true); }
 
     public DashboardResponse getDashboard() {
-        String tz = ZoneId.systemDefault().getId();
-        return sendGet("/api/smoking/dashboard?timezone=" + tz, DashboardResponse.class, true);
+        return sendGet("/api/smoking/dashboard?timezone=" + ZoneId.systemDefault().getId(), DashboardResponse.class, true);
     }
 
-    public List<SmokingLogResponse> getLogs() {
-        return sendGetList("/api/smoking/logs", new TypeReference<>() {});
-    }
+    public List<SmokingLogResponse> getLogs() { return sendGetList("/api/smoking/logs", new TypeReference<>() {}); }
+    public LogMutationResponse createLog(LogSmokingRequest payload) { return sendJson("POST", "/api/smoking/logs", payload, LogMutationResponse.class, true); }
+    public LogMutationResponse updateLog(Long id, LogSmokingRequest payload) { return sendJson("PUT", "/api/smoking/logs/" + id, payload, LogMutationResponse.class, true); }
+    public DashboardResponse deleteLog(Long id) { return sendDelete("/api/smoking/logs/" + id + "?timezone=" + ZoneId.systemDefault().getId(), DashboardResponse.class); }
+    public BaselineResponse updateBaseline(UpdateBaselineRequest payload) { return sendJson("PUT", "/api/smoking/baseline", payload, BaselineResponse.class, true); }
 
-    public LogMutationResponse createLog(LogSmokingRequest payload) {
-        return sendJson("POST", "/api/smoking/logs", payload, LogMutationResponse.class, true);
-    }
+    public LumiReply sendMoodCheckIn(String mood) { return sendJson("POST", "/api/lumi/mood-checkin", new MoodCheckInRequest(mood), LumiReply.class, true); }
+    public SupportBundle getSupportResources() { return sendGet("/api/support/resources", SupportBundle.class, false); }
 
-    public LogMutationResponse updateLog(Long id, LogSmokingRequest payload) {
-        return sendJson("PUT", "/api/smoking/logs/" + id, payload, LogMutationResponse.class, true);
-    }
+    // Phase 2 endpoints
+    public List<TimetableEventResponse> getTimetable() { return sendGetList("/api/timetable", new TypeReference<>() {}); }
+    public List<TimetableEventResponse> getTodayTimetable() { return sendGetList("/api/timetable/today", new TypeReference<>() {}); }
+    public List<TimetableEventResponse> seedCollegeRoutine() { return sendPostList("/api/timetable/seed-college", new TypeReference<>() {}); }
+    public TimetableEventResponse createEvent(TimetableEventRequest req) { return sendJson("POST", "/api/timetable", req, TimetableEventResponse.class, true); }
+    public TimetableEventResponse updateEvent(Long id, TimetableEventRequest req) { return sendJson("PUT", "/api/timetable/" + id, req, TimetableEventResponse.class, true); }
+    public TimetableEventResponse rescheduleEvent(Long id, RescheduleRequest req) { return sendJson("POST", "/api/timetable/" + id + "/reschedule", req, TimetableEventResponse.class, true); }
+    public void deleteEvent(Long id) { sendDeleteVoid("/api/timetable/" + id); }
 
-    public DashboardResponse deleteLog(Long id) {
-        String tz = ZoneId.systemDefault().getId();
-        return sendDelete("/api/smoking/logs/" + id + "?timezone=" + tz, DashboardResponse.class);
-    }
+    public List<HabitResponse> getHabits() { return sendGetList("/api/habits", new TypeReference<>() {}); }
+    public HabitResponse createHabit(HabitRequest req) { return sendJson("POST", "/api/habits", req, HabitResponse.class, true); }
+    public HabitResponse completeHabit(Long id) { return sendJson("POST", "/api/habits/" + id + "/complete", java.util.Map.of(), HabitResponse.class, true); }
+    public void deleteHabit(Long id) { sendDeleteVoid("/api/habits/" + id); }
 
-    public BaselineResponse updateBaseline(UpdateBaselineRequest payload) {
-        return sendJson("PUT", "/api/smoking/baseline", payload, BaselineResponse.class, true);
-    }
+    public List<JournalResponse> getJournalEntries() { return sendGetList("/api/journal", new TypeReference<>() {}); }
+    public JournalResponse createJournalEntry(JournalRequest req) { return sendJson("POST", "/api/journal", req, JournalResponse.class, true); }
+    public void deleteJournalEntry(Long id) { sendDeleteVoid("/api/journal/" + id); }
 
-    public LumiReply sendMoodCheckIn(String mood) {
-        return sendJson("POST", "/api/lumi/mood-checkin", new MoodCheckInRequest(mood), LumiReply.class, true);
-    }
-
-    public SupportBundle getSupportResources() {
-        return sendGet("/api/support/resources", SupportBundle.class, false);
+    public SavingsSummaryResponse getSavingsSummary() { return sendGet("/api/savings/summary", SavingsSummaryResponse.class, true); }
+    public GoalResponse createSavingsGoal(GoalRequest req) { return sendJson("POST", "/api/savings/goals", req, GoalResponse.class, true); }
+    public GoalResponse redeemSavingsGoal(Long id) { return sendJson("POST", "/api/savings/goals/" + id + "/redeem", java.util.Map.of(), GoalResponse.class, true); }
+    public void deleteSavingsGoal(Long id) { sendDeleteVoid("/api/savings/goals/" + id); }
+    public ExpenseCalculationResponse calculateExpense(int dailyCigs, double price) {
+        return sendGet("/api/savings/calculator?dailyCigarettes=" + dailyCigs + "&pricePerCigarette=" + price, ExpenseCalculationResponse.class, true);
     }
 
     private <T> T sendGet(String path, Class<T> responseType, boolean auth) {
         try {
-            HttpRequest.Builder builder = HttpRequest.newBuilder()
-                    .uri(URI.create(baseUrl + path))
-                    .timeout(Duration.ofSeconds(12))
-                    .GET();
-            if (auth && jwtToken != null) {
-                builder.header("Authorization", "Bearer " + jwtToken);
-            }
+            HttpRequest.Builder builder = HttpRequest.newBuilder().uri(URI.create(baseUrl + path)).timeout(Duration.ofSeconds(12)).GET();
+            if (auth && jwtToken != null) builder.header("Authorization", "Bearer " + jwtToken);
             HttpResponse<String> response = httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
             return parseResponse(response, responseType);
-        } catch (ApiException ex) {
-            throw ex;
-        } catch (Exception ex) {
-            throw new ApiException("Unable to reach Quitter backend at " + baseUrl + ": " + ex.getMessage());
-        }
+        } catch (ApiException ex) { throw ex; } catch (Exception ex) { throw new ApiException("Unable to reach Quitter backend: " + ex.getMessage()); }
     }
 
     private <T> T sendGetList(String path, TypeReference<T> typeRef) {
         try {
+            HttpRequest.Builder builder = HttpRequest.newBuilder().uri(URI.create(baseUrl + path)).timeout(Duration.ofSeconds(12)).GET();
+            if (jwtToken != null) builder.header("Authorization", "Bearer " + jwtToken);
+            HttpResponse<String> response = httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() >= 200 && response.statusCode() < 300) return objectMapper.readValue(response.body(), typeRef);
+            throw new ApiException(extractErrorMessage(response));
+        } catch (ApiException ex) { throw ex; } catch (Exception ex) { throw new ApiException("Unable to load records: " + ex.getMessage()); }
+    }
+
+    private <T> T sendPostList(String path, TypeReference<T> typeRef) {
+        try {
             HttpRequest.Builder builder = HttpRequest.newBuilder()
                     .uri(URI.create(baseUrl + path))
                     .timeout(Duration.ofSeconds(12))
-                    .GET();
-            if (jwtToken != null) {
-                builder.header("Authorization", "Bearer " + jwtToken);
-            }
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString("{}"));
+            if (jwtToken != null) builder.header("Authorization", "Bearer " + jwtToken);
             HttpResponse<String> response = httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() >= 200 && response.statusCode() < 300) {
-                return objectMapper.readValue(response.body(), typeRef);
-            }
+            if (response.statusCode() >= 200 && response.statusCode() < 300) return objectMapper.readValue(response.body(), typeRef);
             throw new ApiException(extractErrorMessage(response));
-        } catch (ApiException ex) {
-            throw ex;
-        } catch (Exception ex) {
-            throw new ApiException("Unable to load records: " + ex.getMessage());
-        }
+        } catch (ApiException ex) { throw ex; } catch (Exception ex) { throw new ApiException("Request failed: " + ex.getMessage()); }
     }
 
     private <T> T sendJson(String method, String path, Object body, Class<T> responseType, boolean auth) {
@@ -159,56 +136,44 @@ public class QuitterApiClient {
                     .timeout(Duration.ofSeconds(15))
                     .header("Content-Type", "application/json")
                     .method(method, HttpRequest.BodyPublishers.ofString(json));
-            if (auth && jwtToken != null) {
-                builder.header("Authorization", "Bearer " + jwtToken);
-            }
+            if (auth && jwtToken != null) builder.header("Authorization", "Bearer " + jwtToken);
             HttpResponse<String> response = httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
             return parseResponse(response, responseType);
-        } catch (ApiException ex) {
-            throw ex;
-        } catch (Exception ex) {
-            throw new ApiException("Connection error: " + ex.getMessage());
-        }
+        } catch (ApiException ex) { throw ex; } catch (Exception ex) { throw new ApiException("Connection error: " + ex.getMessage()); }
     }
 
     private <T> T sendDelete(String path, Class<T> responseType) {
         try {
-            HttpRequest.Builder builder = HttpRequest.newBuilder()
-                    .uri(URI.create(baseUrl + path))
-                    .timeout(Duration.ofSeconds(12))
-                    .DELETE();
-            if (jwtToken != null) {
-                builder.header("Authorization", "Bearer " + jwtToken);
-            }
+            HttpRequest.Builder builder = HttpRequest.newBuilder().uri(URI.create(baseUrl + path)).timeout(Duration.ofSeconds(12)).DELETE();
+            if (jwtToken != null) builder.header("Authorization", "Bearer " + jwtToken);
             HttpResponse<String> response = httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
             return parseResponse(response, responseType);
-        } catch (ApiException ex) {
-            throw ex;
-        } catch (Exception ex) {
-            throw new ApiException("Unable to delete entry: " + ex.getMessage());
-        }
+        } catch (ApiException ex) { throw ex; } catch (Exception ex) { throw new ApiException("Unable to delete entry: " + ex.getMessage()); }
+    }
+
+    private void sendDeleteVoid(String path) {
+        try {
+            HttpRequest.Builder builder = HttpRequest.newBuilder().uri(URI.create(baseUrl + path)).timeout(Duration.ofSeconds(12)).DELETE();
+            if (jwtToken != null) builder.header("Authorization", "Bearer " + jwtToken);
+            HttpResponse<String> response = httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() < 200 || response.statusCode() >= 300) throw new ApiException(extractErrorMessage(response));
+        } catch (ApiException ex) { throw ex; } catch (Exception ex) { throw new ApiException("Unable to delete entry: " + ex.getMessage()); }
     }
 
     private <T> T parseResponse(HttpResponse<String> response, Class<T> responseType) throws Exception {
-        if (response.statusCode() >= 200 && response.statusCode() < 300) {
-            return objectMapper.readValue(response.body(), responseType);
-        }
+        if (response.statusCode() >= 200 && response.statusCode() < 300) return objectMapper.readValue(response.body(), responseType);
         throw new ApiException(extractErrorMessage(response));
     }
 
     private String extractErrorMessage(HttpResponse<String> response) {
         try {
             JsonNode node = objectMapper.readTree(response.body());
-            if (node.hasNonNull("message")) {
-                return node.get("message").asText();
-            }
+            if (node.hasNonNull("message")) return node.get("message").asText();
         } catch (Exception ignored) {}
         return "Request failed with status " + response.statusCode();
     }
 
     public static class ApiException extends RuntimeException {
-        public ApiException(String message) {
-            super(message);
-        }
+        public ApiException(String message) { super(message); }
     }
 }

@@ -5,6 +5,10 @@ import com.quitter.desktop.service.QuitterApiClient;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.chart.BarChart;
+import javafx.scene.chart.CategoryAxis;
+import javafx.scene.chart.NumberAxis;
+import javafx.scene.chart.XYChart;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
@@ -15,16 +19,18 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.Collections;
 import java.util.List;
 
 /**
  * Main Dashboard displaying live database statistics, animated ProgressRing,
- * quick smoke-free/cigarette check-ins, Lumi mood check-in, and recent daily status.
+ * live JavaFX trend chart, Today's Timetable activities, Lumi mood check-in, and support.
  */
 public class DashboardView extends ScrollPane {
 
     private final QuitterApiClient apiClient;
     private final Runnable onNavigateToTracker;
+    private final Runnable onNavigateToTimetable;
     private final Runnable onOpenHelp;
 
     private final VBox rootBox = new VBox(18);
@@ -43,12 +49,26 @@ public class DashboardView extends ScrollPane {
     private final Label longestStreakSub = new Label("Longest: 0d");
 
     private final VBox recentDaysBox = new VBox(8);
+    private final VBox todayActivitiesBox = new VBox(8);
     private final Label feedbackBanner = new Label();
+    private final BarChart<String, Number> trendChart;
 
-    public DashboardView(QuitterApiClient apiClient, Runnable onNavigateToTracker, Runnable onOpenHelp) {
+    public DashboardView(
+            QuitterApiClient apiClient,
+            Runnable onNavigateToTracker,
+            Runnable onNavigateToTimetable,
+            Runnable onOpenHelp) {
         this.apiClient = apiClient;
         this.onNavigateToTracker = onNavigateToTracker;
+        this.onNavigateToTimetable = onNavigateToTimetable;
         this.onOpenHelp = onOpenHelp;
+
+        CategoryAxis xAxis = new CategoryAxis();
+        NumberAxis yAxis = new NumberAxis();
+        yAxis.setLabel("Cigarettes");
+        trendChart = new BarChart<>(xAxis, yAxis);
+        trendChart.setPrefHeight(220);
+        trendChart.setAnimated(false);
 
         setFitToWidth(true);
         rootBox.setPadding(new Insets(26));
@@ -59,7 +79,6 @@ public class DashboardView extends ScrollPane {
     }
 
     private void buildLayout() {
-        // Header row
         greetingLabel.getStyleClass().add("hero-title");
         greetingLabel.setStyle("-fx-font-size: 28px; -fx-font-weight: bold;");
         dateLabel.getStyleClass().add("muted-label");
@@ -89,7 +108,6 @@ public class DashboardView extends ScrollPane {
         feedbackBanner.setManaged(false);
         feedbackBanner.getStyleClass().add("card-pink");
 
-        // Journey card with ProgressRing + 4 stat cards
         VBox journeyText = new VBox(8);
         Label jTitle = new Label("Today's smoke-free journey");
         jTitle.getStyleClass().add("card-title");
@@ -104,7 +122,6 @@ public class DashboardView extends ScrollPane {
         journeyCard.getStyleClass().add("card-lavender");
         journeyCard.setAlignment(Pos.CENTER_LEFT);
 
-        // 4 Stat cards
         HBox statsRow = new HBox(14,
                 statCard("Smoked today", smokedVal, new Label("Baseline tracked")),
                 statCard("Saved today", savedVal, new Label("Estimated vs. baseline")),
@@ -112,12 +129,12 @@ public class DashboardView extends ScrollPane {
                 statCard("Current streak", streakVal, longestStreakSub)
         );
 
-        // Lumi mood check-in card
+        // Mood check-in + Today's Timetable side by side
         VBox moodCard = new VBox(12);
         moodCard.getStyleClass().add("card-pink");
-        Label moodTitle = new Label("Lumi wants to check in ✨ · How are you feeling right now?");
+        HBox.setHgrow(moodCard, Priority.ALWAYS);
+        Label moodTitle = new Label("Lumi wants to talk ✨ · How are you feeling?");
         moodTitle.getStyleClass().add("card-title");
-
         FlowPane moodButtons = new FlowPane(10, 10);
         for (String mood : List.of("Happy 😊", "Anxious 🥺", "Bored 😶", "Stressed 😣")) {
             String key = mood.split(" ")[0];
@@ -126,13 +143,31 @@ public class DashboardView extends ScrollPane {
             btn.setOnAction(e -> sendMoodCheckIn(key));
             moodButtons.getChildren().add(btn);
         }
-
-        lumiMoodReplyLabel.setText("Tap a mood above and Lumi will suggest a gentle, personalized next step.");
+        lumiMoodReplyLabel.setText("Tap a mood above and Lumi will suggest a gentle next step.");
         lumiMoodReplyLabel.setWrapText(true);
         lumiMoodReplyLabel.getStyleClass().add("muted-label");
         moodCard.getChildren().addAll(moodTitle, moodButtons, lumiMoodReplyLabel);
 
-        // Recent Days + Professional Support side-by-side
+        VBox todayScheduleCard = new VBox(10);
+        todayScheduleCard.getStyleClass().add("card");
+        todayScheduleCard.setPrefWidth(340);
+        Label schedTitle = new Label("Today's activities");
+        schedTitle.getStyleClass().add("card-title");
+        Button openTimetableBtn = new Button("Manage Timetable");
+        openTimetableBtn.getStyleClass().add("secondary-btn");
+        openTimetableBtn.setOnAction(e -> onNavigateToTimetable.run());
+        todayScheduleCard.getChildren().addAll(schedTitle, todayActivitiesBox, openTimetableBtn);
+
+        HBox midRow = new HBox(14, moodCard, todayScheduleCard);
+
+        // Trend chart card
+        VBox chartCard = new VBox(8);
+        chartCard.getStyleClass().add("card");
+        Label cTitle = new Label("Recent Consumption vs. Avoided Trend");
+        cTitle.getStyleClass().add("card-title");
+        chartCard.getChildren().addAll(cTitle, trendChart);
+
+        // Recent Days + Professional Support
         VBox recentCard = new VBox(10);
         recentCard.getStyleClass().add("card");
         Label recentTitle = new Label("Recent Days Status (missing days are never counted as 0)");
@@ -145,7 +180,7 @@ public class DashboardView extends ScrollPane {
         supportCard.setPrefWidth(290);
         Label supTitle = new Label("Get Professional Help");
         supTitle.getStyleClass().add("card-title");
-        Label supDesc = new Label("National Tobacco Quitline: 1800-11-2356\nNIMHANS Bengaluru: Tue–Sun, 8 AM–8 PM\nEvidence-based support is always one click away.");
+        Label supDesc = new Label("National Tobacco Quitline: 1800-11-2356\nNIMHANS Bengaluru: Tue–Sun, 8 AM–8 PM");
         supDesc.setWrapText(true);
         supDesc.getStyleClass().add("muted-label");
         Button supBtn = new Button("View Quitlines & WHO Guidance");
@@ -155,7 +190,7 @@ public class DashboardView extends ScrollPane {
 
         HBox bottomRow = new HBox(14, recentCard, supportCard);
 
-        rootBox.getChildren().addAll(headerRow, feedbackBanner, journeyCard, statsRow, moodCard, bottomRow);
+        rootBox.getChildren().addAll(headerRow, feedbackBanner, journeyCard, statsRow, midRow, chartCard, bottomRow);
     }
 
     private VBox statCard(String title, Label valueLabel, Label subLabel) {
@@ -175,11 +210,37 @@ public class DashboardView extends ScrollPane {
         Thread.startVirtualThread(() -> {
             try {
                 DashboardResponse d = apiClient.getDashboard();
-                Platform.runLater(() -> applyDashboard(d));
+                List<TimetableEventResponse> todayEvents = apiClient.getTodayTimetable();
+                Platform.runLater(() -> {
+                    applyDashboard(d);
+                    renderTodaySchedule(todayEvents);
+                });
             } catch (Exception ex) {
                 Platform.runLater(() -> showBanner("Could not load dashboard: " + ex.getMessage()));
             }
         });
+    }
+
+    private void renderTodaySchedule(List<TimetableEventResponse> events) {
+        todayActivitiesBox.getChildren().clear();
+        if (events == null || events.isEmpty()) {
+            Label empty = new Label("No routine set yet — load your College template in My Timetable!");
+            empty.setWrapText(true);
+            empty.getStyleClass().add("muted-label");
+            todayActivitiesBox.getChildren().add(empty);
+            return;
+        }
+        for (TimetableEventResponse ev : events.stream().limit(4).toList()) {
+            Label name = new Label(ev.title() + " · " + ev.startTime());
+            name.setStyle("-fx-font-weight: 600;");
+            Label st = new Label(ev.completed() ? "Done 🌸" : "Upcoming");
+            st.getStyleClass().add(ev.completed() ? "status-pill-free" : "status-pill-reduced");
+            Region sp = new Region();
+            HBox.setHgrow(sp, Priority.ALWAYS);
+            HBox row = new HBox(8, name, sp, st);
+            row.setAlignment(Pos.CENTER_LEFT);
+            todayActivitiesBox.getChildren().add(row);
+        }
     }
 
     private void applyDashboard(DashboardResponse d) {
@@ -209,12 +270,25 @@ public class DashboardView extends ScrollPane {
             case "REDUCED" -> Color.web("#CDBBEF");
             default -> Color.web("#D88FB6");
         };
-        progressRing.animateTo(
-                ringFraction,
-                "Day " + Math.max(1, d.currentSmokeFreeStreak()),
-                d.todayStatus().replace("_", " "),
-                ringColor
-        );
+        progressRing.animateTo(ringFraction, "Day " + Math.max(1, d.currentSmokeFreeStreak()), d.todayStatus().replace("_", " "), ringColor);
+
+        trendChart.getData().clear();
+        XYChart.Series<String, Number> smokedSeries = new XYChart.Series<>();
+        smokedSeries.setName("Smoked");
+        XYChart.Series<String, Number> avoidedSeries = new XYChart.Series<>();
+        avoidedSeries.setName("Avoided");
+
+        if (d.recentDays() != null) {
+            List<DailySummary> chronological = new java.util.ArrayList<>(d.recentDays());
+            Collections.reverse(chronological);
+            for (DailySummary ds : chronological) {
+                String lbl = ds.date().toString().substring(5);
+                smokedSeries.getData().add(new XYChart.Data<>(lbl, ds.cigarettesSmoked()));
+                avoidedSeries.getData().add(new XYChart.Data<>(lbl, ds.cigarettesAvoided()));
+            }
+        }
+        trendChart.getData().add(smokedSeries);
+        trendChart.getData().add(avoidedSeries);
 
         recentDaysBox.getChildren().clear();
         if (d.recentDays() == null || d.recentDays().isEmpty()) {
@@ -241,22 +315,10 @@ public class DashboardView extends ScrollPane {
     private void updateStatusPill(String status, double reductionPct) {
         statusPill.getStyleClass().removeAll("status-pill-free", "status-pill-reduced", "status-pill-increased", "status-pill-nodata");
         switch (status) {
-            case "SMOKE_FREE" -> {
-                statusPill.setText("Smoke-Free Today 🌸");
-                statusPill.getStyleClass().add("status-pill-free");
-            }
-            case "REDUCED" -> {
-                statusPill.setText(String.format("Reduced by %.0f%% today", reductionPct));
-                statusPill.getStyleClass().add("status-pill-reduced");
-            }
-            case "INCREASED" -> {
-                statusPill.setText("Gentle comeback mode ♡");
-                statusPill.getStyleClass().add("status-pill-increased");
-            }
-            default -> {
-                statusPill.setText("No check-in yet today");
-                statusPill.getStyleClass().add("status-pill-nodata");
-            }
+            case "SMOKE_FREE" -> { statusPill.setText("Smoke-Free Today 🌸"); statusPill.getStyleClass().add("status-pill-free"); }
+            case "REDUCED" -> { statusPill.setText(String.format("Reduced by %.0f%% today", reductionPct)); statusPill.getStyleClass().add("status-pill-reduced"); }
+            case "INCREASED" -> { statusPill.setText("Gentle comeback mode ♡"); statusPill.getStyleClass().add("status-pill-increased"); }
+            default -> { statusPill.setText("No check-in yet today"); statusPill.getStyleClass().add("status-pill-nodata"); }
         }
     }
 
@@ -275,15 +337,9 @@ public class DashboardView extends ScrollPane {
         Thread.startVirtualThread(() -> {
             try {
                 LogMutationResponse res = apiClient.createLog(new LogSmokingRequest(
-                        LocalDate.now(),
-                        LocalTime.now().withSecond(0).withNano(0),
-                        ZoneId.systemDefault().getId(),
-                        false,
-                        0,
-                        "Smoke-free check-in",
-                        "Hopeful",
-                        "Logged from Dashboard"
-                ));
+                        LocalDate.now(), LocalTime.now().withSecond(0).withNano(0),
+                        ZoneId.systemDefault().getId(), false, 0,
+                        "Smoke-free check-in", "Hopeful", "Logged from Dashboard"));
                 Platform.runLater(() -> {
                     showBanner(res.supportiveMessage());
                     applyDashboard(res.dashboard());
