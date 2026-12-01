@@ -1,0 +1,35 @@
+# Compiled outputs
+target/
+build/
+out/
+*.class
+*.jar
+*.war
+*.ear
+*.apk
+*.aab
+
+# Environment & Secrets (NEVER commit real API keys or local Firebase configs)
+.env
+.env.local
+*.pem
+*.key
+**/google-services.json
+android/local.properties
+
+# Local database files
+/data/
+*.db
+*.sqlite
+*.sqlite3
+*.mv.db
+*.trace.db
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+.gradle/
+captures/
+*.log

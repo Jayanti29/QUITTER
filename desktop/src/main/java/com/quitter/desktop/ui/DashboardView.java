@@ -1,0 +1,314 @@
+package com.quitter.desktop.ui;
+
+import com.quitter.desktop.model.ApiModels.*;
+import com.quitter.desktop.service.QuitterApiClient;
+import javafx.application.Platform;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.*;
+import javafx.scene.paint.Color;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+
+/**
+ * Main Dashboard displaying live database statistics, animated ProgressRing,
+ * quick smoke-free/cigarette check-ins, Lumi mood check-in, and recent daily status.
+ */
+public class DashboardView extends ScrollPane {
+
+    private final QuitterApiClient apiClient;
+    private final Runnable onNavigateToTracker;
+    private final Runnable onOpenHelp;
+
+    private final VBox rootBox = new VBox(18);
+    private final Label greetingLabel = new Label("GOOD MORNING ♡");
+    private final Label dateLabel = new Label();
+    private final Label statusPill = new Label("Waiting for today's check-in");
+    private final Label lumiDailyLabel = new Label();
+    private final Label lumiMoodReplyLabel = new Label();
+    private final Label savingsNoteLabel = new Label();
+
+    private final ProgressRing progressRing = new ProgressRing(54);
+    private final Label smokedVal = new Label("0");
+    private final Label savedVal = new Label("₹0");
+    private final Label avoidedVal = new Label("0");
+    private final Label streakVal = new Label("0d");
+    private final Label longestStreakSub = new Label("Longest: 0d");
+
+    private final VBox recentDaysBox = new VBox(8);
+    private final Label feedbackBanner = new Label();
+
+    public DashboardView(QuitterApiClient apiClient, Runnable onNavigateToTracker, Runnable onOpenHelp) {
+        this.apiClient = apiClient;
+        this.onNavigateToTracker = onNavigateToTracker;
+        this.onOpenHelp = onOpenHelp;
+
+        setFitToWidth(true);
+        rootBox.setPadding(new Insets(26));
+        setContent(rootBox);
+
+        buildLayout();
+        refresh();
+    }
+
+    private void buildLayout() {
+        // Header row
+        greetingLabel.getStyleClass().add("hero-title");
+        greetingLabel.setStyle("-fx-font-size: 28px; -fx-font-weight: bold;");
+        dateLabel.getStyleClass().add("muted-label");
+        Label subtitle = new Label("Today is another chance to bloom. 🌷");
+        subtitle.setStyle("-fx-font-size: 14px; -fx-text-fill: #D88FB6; -fx-font-weight: bold;");
+
+        VBox headerText = new VBox(4, greetingLabel, dateLabel, subtitle);
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Button smokeFreeBtn = new Button("Check-in Smoke-Free 🌸");
+        smokeFreeBtn.getStyleClass().add("success-btn");
+        smokeFreeBtn.setOnAction(e -> quickSmokeFreeCheckIn());
+
+        Button logCigBtn = new Button("+ Log Cigarette");
+        logCigBtn.getStyleClass().add("secondary-btn");
+        logCigBtn.setOnAction(e -> onNavigateToTracker.run());
+
+        HBox headerActions = new HBox(10, smokeFreeBtn, logCigBtn);
+        headerActions.setAlignment(Pos.CENTER_RIGHT);
+
+        HBox headerRow = new HBox(16, headerText, spacer, headerActions);
+        headerRow.setAlignment(Pos.CENTER_LEFT);
+
+        feedbackBanner.setWrapText(true);
+        feedbackBanner.setVisible(false);
+        feedbackBanner.setManaged(false);
+        feedbackBanner.getStyleClass().add("card-pink");
+
+        // Journey card with ProgressRing + 4 stat cards
+        VBox journeyText = new VBox(8);
+        Label jTitle = new Label("Today's smoke-free journey");
+        jTitle.getStyleClass().add("card-title");
+        lumiDailyLabel.setWrapText(true);
+        lumiDailyLabel.getStyleClass().add("muted-label");
+        savingsNoteLabel.getStyleClass().add("muted-label");
+        savingsNoteLabel.setStyle("-fx-font-size: 11px;");
+        journeyText.getChildren().addAll(jTitle, statusPill, lumiDailyLabel, savingsNoteLabel);
+        HBox.setHgrow(journeyText, Priority.ALWAYS);
+
+        HBox journeyCard = new HBox(22, progressRing, journeyText);
+        journeyCard.getStyleClass().add("card-lavender");
+        journeyCard.setAlignment(Pos.CENTER_LEFT);
+
+        // 4 Stat cards
+        HBox statsRow = new HBox(14,
+                statCard("Smoked today", smokedVal, new Label("Baseline tracked")),
+                statCard("Saved today", savedVal, new Label("Estimated vs. baseline")),
+                statCard("Cigarettes avoided", avoidedVal, new Label("Today's reduction")),
+                statCard("Current streak", streakVal, longestStreakSub)
+        );
+
+        // Lumi mood check-in card
+        VBox moodCard = new VBox(12);
+        moodCard.getStyleClass().add("card-pink");
+        Label moodTitle = new Label("Lumi wants to check in ✨ · How are you feeling right now?");
+        moodTitle.getStyleClass().add("card-title");
+
+        FlowPane moodButtons = new FlowPane(10, 10);
+        for (String mood : List.of("Happy 😊", "Anxious 🥺", "Bored 😶", "Stressed 😣")) {
+            String key = mood.split(" ")[0];
+            Button btn = new Button(mood);
+            btn.getStyleClass().add("secondary-btn");
+            btn.setOnAction(e -> sendMoodCheckIn(key));
+            moodButtons.getChildren().add(btn);
+        }
+
+        lumiMoodReplyLabel.setText("Tap a mood above and Lumi will suggest a gentle, personalized next step.");
+        lumiMoodReplyLabel.setWrapText(true);
+        lumiMoodReplyLabel.getStyleClass().add("muted-label");
+        moodCard.getChildren().addAll(moodTitle, moodButtons, lumiMoodReplyLabel);
+
+        // Recent Days + Professional Support side-by-side
+        VBox recentCard = new VBox(10);
+        recentCard.getStyleClass().add("card");
+        Label recentTitle = new Label("Recent Days Status (missing days are never counted as 0)");
+        recentTitle.getStyleClass().add("card-title");
+        recentCard.getChildren().addAll(recentTitle, recentDaysBox);
+        HBox.setHgrow(recentCard, Priority.ALWAYS);
+
+        VBox supportCard = new VBox(10);
+        supportCard.getStyleClass().add("card");
+        supportCard.setPrefWidth(290);
+        Label supTitle = new Label("Get Professional Help");
+        supTitle.getStyleClass().add("card-title");
+        Label supDesc = new Label("National Tobacco Quitline: 1800-11-2356\nNIMHANS Bengaluru: Tue–Sun, 8 AM–8 PM\nEvidence-based support is always one click away.");
+        supDesc.setWrapText(true);
+        supDesc.getStyleClass().add("muted-label");
+        Button supBtn = new Button("View Quitlines & WHO Guidance");
+        supBtn.getStyleClass().add("primary-btn");
+        supBtn.setOnAction(e -> onOpenHelp.run());
+        supportCard.getChildren().addAll(supTitle, supDesc, supBtn);
+
+        HBox bottomRow = new HBox(14, recentCard, supportCard);
+
+        rootBox.getChildren().addAll(headerRow, feedbackBanner, journeyCard, statsRow, moodCard, bottomRow);
+    }
+
+    private VBox statCard(String title, Label valueLabel, Label subLabel) {
+        VBox card = new VBox(6);
+        card.getStyleClass().add("card");
+        HBox.setHgrow(card, Priority.ALWAYS);
+        Label t = new Label(title);
+        t.getStyleClass().add("stat-label");
+        valueLabel.getStyleClass().add("stat-value");
+        subLabel.getStyleClass().add("muted-label");
+        subLabel.setStyle("-fx-font-size: 11px;");
+        card.getChildren().addAll(t, valueLabel, subLabel);
+        return card;
+    }
+
+    public final void refresh() {
+        Thread.startVirtualThread(() -> {
+            try {
+                DashboardResponse d = apiClient.getDashboard();
+                Platform.runLater(() -> applyDashboard(d));
+            } catch (Exception ex) {
+                Platform.runLater(() -> showBanner("Could not load dashboard: " + ex.getMessage()));
+            }
+        });
+    }
+
+    private void applyDashboard(DashboardResponse d) {
+        greetingLabel.setText(d.greeting());
+        dateLabel.setText(d.currentDate().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy")));
+        lumiDailyLabel.setText(d.dailyMotivationalMessage());
+        savingsNoteLabel.setText(d.savingsEstimateLabel()
+                + String.format(" · Total avoided: %d · Total saved: %s%.0f",
+                d.totalCigarettesAvoided(), d.currencySymbol(), d.totalEstimatedMoneySaved()));
+
+        smokedVal.setText(String.valueOf(d.smokedToday()));
+        savedVal.setText(d.currencySymbol() + String.format("%.0f", d.savedToday()));
+        avoidedVal.setText(String.valueOf(d.avoidedToday()));
+        streakVal.setText(d.currentSmokeFreeStreak() + "d 🌸");
+        longestStreakSub.setText("Longest preserved: " + d.longestSmokeFreeStreak() + "d");
+
+        updateStatusPill(d.todayStatus(), d.todayReductionPercent());
+
+        double ringFraction = switch (d.todayStatus()) {
+            case "SMOKE_FREE" -> 1.0;
+            case "REDUCED" -> Math.max(0.25, Math.min(0.95, d.todayReductionPercent() / 100.0));
+            case "INCREASED" -> 0.15;
+            default -> 0.05;
+        };
+        Color ringColor = switch (d.todayStatus()) {
+            case "SMOKE_FREE" -> Color.web("#A9D7B5");
+            case "REDUCED" -> Color.web("#CDBBEF");
+            default -> Color.web("#D88FB6");
+        };
+        progressRing.animateTo(
+                ringFraction,
+                "Day " + Math.max(1, d.currentSmokeFreeStreak()),
+                d.todayStatus().replace("_", " "),
+                ringColor
+        );
+
+        recentDaysBox.getChildren().clear();
+        if (d.recentDays() == null || d.recentDays().isEmpty()) {
+            Label empty = new Label("No recorded days yet. Use 'Check-in Smoke-Free' or log your first entry!");
+            empty.getStyleClass().add("muted-label");
+            recentDaysBox.getChildren().add(empty);
+        } else {
+            for (DailySummary day : d.recentDays().stream().limit(7).toList()) {
+                Label dDate = new Label(day.date().toString());
+                dDate.setPrefWidth(110);
+                Label dInfo = new Label(String.format("%d smoked · %d avoided · %s%.0f saved",
+                        day.cigarettesSmoked(), day.cigarettesAvoided(), d.currencySymbol(), day.estimatedMoneySaved()));
+                dInfo.getStyleClass().add("muted-label");
+                Region sp = new Region();
+                HBox.setHgrow(sp, Priority.ALWAYS);
+                Label pill = makeStatusBadge(day.status());
+                HBox row = new HBox(10, dDate, dInfo, sp, pill);
+                row.setAlignment(Pos.CENTER_LEFT);
+                recentDaysBox.getChildren().add(row);
+            }
+        }
+    }
+
+    private void updateStatusPill(String status, double reductionPct) {
+        statusPill.getStyleClass().removeAll("status-pill-free", "status-pill-reduced", "status-pill-increased", "status-pill-nodata");
+        switch (status) {
+            case "SMOKE_FREE" -> {
+                statusPill.setText("Smoke-Free Today 🌸");
+                statusPill.getStyleClass().add("status-pill-free");
+            }
+            case "REDUCED" -> {
+                statusPill.setText(String.format("Reduced by %.0f%% today", reductionPct));
+                statusPill.getStyleClass().add("status-pill-reduced");
+            }
+            case "INCREASED" -> {
+                statusPill.setText("Gentle comeback mode ♡");
+                statusPill.getStyleClass().add("status-pill-increased");
+            }
+            default -> {
+                statusPill.setText("No check-in yet today");
+                statusPill.getStyleClass().add("status-pill-nodata");
+            }
+        }
+    }
+
+    private Label makeStatusBadge(String status) {
+        Label badge = new Label(status.replace("_", " "));
+        switch (status) {
+            case "SMOKE_FREE" -> badge.getStyleClass().add("status-pill-free");
+            case "REDUCED" -> badge.getStyleClass().add("status-pill-reduced");
+            case "INCREASED" -> badge.getStyleClass().add("status-pill-increased");
+            default -> badge.getStyleClass().add("status-pill-nodata");
+        }
+        return badge;
+    }
+
+    private void quickSmokeFreeCheckIn() {
+        Thread.startVirtualThread(() -> {
+            try {
+                LogMutationResponse res = apiClient.createLog(new LogSmokingRequest(
+                        LocalDate.now(),
+                        LocalTime.now().withSecond(0).withNano(0),
+                        ZoneId.systemDefault().getId(),
+                        false,
+                        0,
+                        "Smoke-free check-in",
+                        "Hopeful",
+                        "Logged from Dashboard"
+                ));
+                Platform.runLater(() -> {
+                    showBanner(res.supportiveMessage());
+                    applyDashboard(res.dashboard());
+                });
+            } catch (Exception ex) {
+                Platform.runLater(() -> showBanner(ex.getMessage()));
+            }
+        });
+    }
+
+    private void sendMoodCheckIn(String mood) {
+        lumiMoodReplyLabel.setText("Lumi is thinking gently...");
+        Thread.startVirtualThread(() -> {
+            try {
+                LumiReply reply = apiClient.sendMoodCheckIn(mood);
+                Platform.runLater(() -> lumiMoodReplyLabel.setText("Lumi: " + reply.message()));
+            } catch (Exception ex) {
+                Platform.runLater(() -> lumiMoodReplyLabel.setText("Lumi couldn't connect right now: " + ex.getMessage()));
+            }
+        });
+    }
+
+    private void showBanner(String message) {
+        feedbackBanner.setText(message);
+        feedbackBanner.setVisible(true);
+        feedbackBanner.setManaged(true);
+    }
+}
