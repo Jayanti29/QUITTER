@@ -105,6 +105,15 @@ public class QuitterApiClient {
     public DailyDiscoverBundle getDailyDiscover(int maxMinutes) { return sendGet("/api/discover/daily?maxMinutes=" + maxMinutes, DailyDiscoverBundle.class, true); }
     public ActivityRecommendation surpriseMe(int maxMinutes) { return sendGet("/api/discover/surprise?maxMinutes=" + maxMinutes, ActivityRecommendation.class, true); }
 
+    // Phase 4 endpoints
+    public WellnessSummary getWellnessSummary(String level) { return sendGet("/api/wellness/summary?level=" + level, WellnessSummary.class, true); }
+    public ActivityResponse logActivity(LogActivityRequest req) { return sendJson("POST", "/api/wellness/activities", req, ActivityResponse.class, true); }
+    public NutritionOverview getNutritionOverview() { return sendGet("/api/nutrition/overview", NutritionOverview.class, true); }
+    public NutritionOverview logHydration(int glasses, String drink) { return sendJson("POST", "/api/nutrition/hydration", new HydrationRequest(glasses, drink), NutritionOverview.class, true); }
+    public List<BookItem> searchBooks(String query) { return sendGetList("/api/books?query=" + java.net.URLEncoder.encode(query, java.nio.charset.StandardCharsets.UTF_8), new TypeReference<>() {}); }
+    public BookItem updateBookProgress(String key, UpdateBookProgressRequest req) { return sendJson("PUT", "/api/books/" + key, req, BookItem.class, true); }
+    public AchievementBundle getAchievements() { return sendGet("/api/achievements", AchievementBundle.class, true); }
+
     private <T> T sendGet(String path, Class<T> responseType, boolean auth) {
         try {
             HttpRequest.Builder builder = HttpRequest.newBuilder().uri(URI.create(baseUrl + path)).timeout(Duration.ofSeconds(12)).GET();

@@ -3,7 +3,11 @@ package com.quitter.api.smoking;
 import com.quitter.api.ai.LumiAiService;
 import com.quitter.api.common.ResourceNotFoundException;
 import com.quitter.api.craving.CravingLogRepository;
+import com.quitter.api.nutrition.HydrationLog;
+import com.quitter.api.nutrition.HydrationLogRepository;
 import com.quitter.api.user.AppUser;
+import com.quitter.api.wellness.ActivityLog;
+import com.quitter.api.wellness.ActivityLogRepository;
 import com.quitter.api.user.AppUserRepository;
 import com.quitter.api.user.CurrentUserService;
 import jakarta.validation.Valid;
@@ -28,6 +32,8 @@ public class SmokingController {
     private final SmokingLogRepository logRepository;
     private final SmokingCalculationService calculationService;
     private final CravingLogRepository cravingRepository;
+    private final ActivityLogRepository activityRepository;
+    private final HydrationLogRepository hydrationRepository;
     private final LumiAiService lumiAiService;
 
     public SmokingController(
@@ -37,6 +43,8 @@ public class SmokingController {
             SmokingLogRepository logRepository,
             SmokingCalculationService calculationService,
             CravingLogRepository cravingRepository,
+            ActivityLogRepository activityRepository,
+            HydrationLogRepository hydrationRepository,
             LumiAiService lumiAiService) {
         this.currentUserService = currentUserService;
         this.userRepository = userRepository;
@@ -44,6 +52,8 @@ public class SmokingController {
         this.logRepository = logRepository;
         this.calculationService = calculationService;
         this.cravingRepository = cravingRepository;
+        this.activityRepository = activityRepository;
+        this.hydrationRepository = hydrationRepository;
         this.lumiAiService = lumiAiService;
     }
 
@@ -195,6 +205,11 @@ public class SmokingController {
         String greeting = buildGreeting(user.getName(), LocalTime.now());
         String dailyMessage = lumiAiService.generateDailyMessage(user, stats.todayStatus(), stats.currentSmokeFreeStreak());
 
+        int movementToday = activityRepository.findByUserAndActivityDate(user, today)
+                .stream().mapToInt(ActivityLog::getDurationMinutes).sum();
+        int waterToday = hydrationRepository.findByUserAndLogDate(user, today)
+                .stream().mapToInt(HydrationLog::getGlasses).sum();
+
         return new SmokingDtos.DashboardResponse(
                 user.getName(),
                 today,
@@ -215,6 +230,8 @@ public class SmokingController {
                 stats.totalCigarettesAvoided(),
                 stats.totalEstimatedMoneySaved(),
                 cravingRepository.countByUserAndCravingPassedTrue(user),
+                movementToday,
+                waterToday,
                 stats.weeklyCigarettes(),
                 stats.monthlyCigarettes(),
                 "Estimated from your baseline average consumption",

@@ -84,6 +84,8 @@ public final class SmokingDtos {
             int totalCigarettesAvoided,
             double totalEstimatedMoneySaved,
             long totalCravingsResisted,
+            int movementMinutesToday,
+            int waterGlassesToday,
             int weeklyCigarettes,
             int monthlyCigarettes,
             String savingsEstimateLabel,

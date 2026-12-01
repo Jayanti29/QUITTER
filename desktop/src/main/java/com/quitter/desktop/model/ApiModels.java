@@ -79,6 +79,8 @@ public final class ApiModels {
             String todayStatus, int currentSmokeFreeStreak, int longestSmokeFreeStreak,
             int totalSmokeFreeDays, int totalCigarettesAvoided, double totalEstimatedMoneySaved,
             long totalCravingsResisted,
+            int movementMinutesToday,
+            int waterGlassesToday,
             int weeklyCigarettes, int monthlyCigarettes, String savingsEstimateLabel,
             List<DailySummary> recentDays
     ) {}
@@ -176,4 +178,37 @@ public final class ApiModels {
             ActivityRecommendation physicalActivity, ActivityRecommendation creativeChallenge,
             ActivityRecommendation learningChallenge, ActivityRecommendation socialOrOutdoor
     ) {}
+
+    // Phase 4 models
+    public record WorkoutPlan(String category, String level, String title, String durationRange, String guide) {}
+    public record LogActivityRequest(
+            LocalDate activityDate, String category, String fitnessLevel, String title,
+            int durationMinutes, int steps, int energyLevel, int perceivedStamina
+    ) {}
+    public record ActivityResponse(
+            Long id, LocalDate activityDate, String category, String fitnessLevel,
+            String title, int durationMinutes, int steps, int energyLevel, int perceivedStamina
+    ) {}
+    public record WellnessSummary(
+            int minutesToday, int totalSessions, int totalMinutes, double averageStamina,
+            String gradualProgressionTip, String medicalDisclaimer,
+            List<WorkoutPlan> catalog, List<ActivityResponse> recentLogs
+    ) {}
+
+    public record HydrationRequest(int glasses, String drinkName) {}
+    public record NutritionItem(String category, String title, String benefit, String details) {}
+    public record NutritionOverview(
+            int glassesToday, int millilitersToday, int dailyTargetGlasses,
+            String medicalClarification, List<NutritionItem> healthyDrinks,
+            List<NutritionItem> balancedMeals, List<String> simpleGroceryList
+    ) {}
+
+    public record BookItem(
+            String key, String title, String author, String category, String description,
+            String officialUrl, int progressPercent, String personalNotes
+    ) {}
+    public record UpdateBookProgressRequest(int progressPercent, String personalNotes) {}
+
+    public record BadgeStatus(String badgeCode, String title, String description, boolean unlocked, Instant unlockedAt) {}
+    public record AchievementBundle(int unlockedCount, int totalCount, String supportiveNote, List<BadgeStatus> badges) {}
 }

@@ -32,6 +32,8 @@ class ApiModelsTest {
                 18,
                 360.0,
                 2L,
+                25,
+                4,
                 2,
                 2,
                 "Estimated from your baseline average consumption",

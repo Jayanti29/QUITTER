@@ -1,7 +1,9 @@
 package com.quitter.desktop.ui;
 
 import com.quitter.desktop.model.ApiModels.ActivityRecommendation;
+import com.quitter.desktop.model.ApiModels.BookItem;
 import com.quitter.desktop.model.ApiModels.DailyDiscoverBundle;
+import com.quitter.desktop.model.ApiModels.UpdateBookProgressRequest;
 import com.quitter.desktop.service.QuitterApiClient;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
@@ -23,6 +25,8 @@ public class DiscoverView extends ScrollPane {
     private final ComboBox<Integer> timeBox = new ComboBox<>();
     private final VBox surpriseBox = new VBox(6);
     private final FlowPane cardsPane = new FlowPane(14, 14);
+    private final TextField bookSearchField = new TextField();
+    private final VBox booksListBox = new VBox(10);
 
     public DiscoverView(QuitterApiClient apiClient) {
         this.apiClient = apiClient;
@@ -55,7 +59,19 @@ public class DiscoverView extends ScrollPane {
         surpriseBox.setVisible(false);
         surpriseBox.setManaged(false);
 
-        rootBox.getChildren().addAll(title, sub, controls, surpriseBox, cardsPane);
+        VBox bookSection = new VBox(10);
+        bookSection.getStyleClass().add("card-lavender");
+        Label bTitle = new Label("Book Recommendation Library (Verified Links & Reading Progress)");
+        bTitle.getStyleClass().add("card-title");
+        bookSearchField.setPromptText("Search books by title, author, or category...");
+        Button searchBtn = new Button("Search Books");
+        searchBtn.getStyleClass().add("secondary-btn");
+        searchBtn.setOnAction(e -> refreshBooks());
+        HBox searchRow = new HBox(10, bookSearchField, searchBtn);
+        HBox.setHgrow(bookSearchField, Priority.ALWAYS);
+        bookSection.getChildren().addAll(bTitle, searchRow, booksListBox);
+
+        rootBox.getChildren().addAll(title, sub, controls, surpriseBox, cardsPane, bookSection);
     }
 
     public final void refresh() {
@@ -68,6 +84,50 @@ public class DiscoverView extends ScrollPane {
                 Platform.runLater(() -> cardsPane.getChildren().setAll(new Label(ex.getMessage())));
             }
         });
+        refreshBooks();
+    }
+
+    private void refreshBooks() {
+        String q = bookSearchField.getText() != null ? bookSearchField.getText().trim() : "";
+        Thread.startVirtualThread(() -> {
+            try {
+                List<BookItem> books = apiClient.searchBooks(q);
+                Platform.runLater(() -> renderBooks(books));
+            } catch (Exception ignored) {}
+        });
+    }
+
+    private void renderBooks(List<BookItem> books) {
+        booksListBox.getChildren().clear();
+        for (BookItem b : books) {
+            VBox card = new VBox(6);
+            card.setStyle("-fx-background-color: rgba(255,255,255,0.8); -fx-background-radius: 14; -fx-padding: 12;");
+            Label t = new Label(b.title() + " — " + b.author() + " [" + b.category() + "]");
+            t.setStyle("-fx-font-weight: bold;");
+            Label desc = new Label(b.description());
+            desc.setWrapText(true);
+            Hyperlink link = new Hyperlink(b.officialUrl());
+            link.setOnAction(e -> openUrl(b.officialUrl()));
+
+            Slider progSlider = new Slider(0, 100, b.progressPercent());
+            TextField notesField = new TextField(b.personalNotes());
+            notesField.setPromptText("Personal reading notes...");
+            Button saveBtn = new Button("Save Progress (" + b.progressPercent() + "%)");
+            saveBtn.getStyleClass().add("secondary-btn");
+            saveBtn.setOnAction(e -> {
+                int pct = (int) Math.round(progSlider.getValue());
+                Thread.startVirtualThread(() -> {
+                    BookItem updated = apiClient.updateBookProgress(b.key(), new UpdateBookProgressRequest(pct, notesField.getText().trim()));
+                    Platform.runLater(() -> saveBtn.setText("Saved (" + updated.progressPercent() + "%)"));
+                });
+            });
+
+            HBox progRow = new HBox(10, new Label("Progress %:"), progSlider, notesField, saveBtn);
+            progRow.setAlignment(Pos.CENTER_LEFT);
+            HBox.setHgrow(notesField, Priority.ALWAYS);
+            card.getChildren().addAll(t, desc, link, progRow);
+            booksListBox.getChildren().add(card);
+        }
     }
 
     private void triggerSurprise() {
