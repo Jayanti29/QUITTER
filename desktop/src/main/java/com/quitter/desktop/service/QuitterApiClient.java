@@ -114,6 +114,34 @@ public class QuitterApiClient {
     public BookItem updateBookProgress(String key, UpdateBookProgressRequest req) { return sendJson("PUT", "/api/books/" + key, req, BookItem.class, true); }
     public AchievementBundle getAchievements() { return sendGet("/api/achievements", AchievementBundle.class, true); }
 
+    // Phase 5 endpoints
+    public AnalyticsBundle getAnalytics(int days) { return sendGet("/api/reports/analytics?days=" + days, AnalyticsBundle.class, true); }
+    public byte[] downloadPdfReport(int days) { return sendGetBytes("/api/reports/export/pdf?days=" + days); }
+    public byte[] downloadIcsCalendar() { return sendGetBytes("/api/calendar/export-ics"); }
+    public byte[] downloadJsonBackup() { return sendGetBytes("/api/privacy/export"); }
+
+    public NotificationPrefDto getNotificationPrefs() { return sendGet("/api/notifications/preferences", NotificationPrefDto.class, true); }
+    public NotificationPrefDto updateNotificationPrefs(NotificationPrefDto dto) { return sendJson("PUT", "/api/notifications/preferences", dto, NotificationPrefDto.class, true); }
+    public List<ReminderDto> generateSmartReminders() { return sendPostList("/api/notifications/generate-smart", new TypeReference<>() {}); }
+
+    public CalendarStatusResponse getCalendarStatus() { return sendGet("/api/calendar/status", CalendarStatusResponse.class, true); }
+    public SyncResultResponse syncCalendar() { return sendJson("POST", "/api/calendar/sync", java.util.Map.of(), SyncResultResponse.class, true); }
+    public void disconnectCalendar() { sendJson("POST", "/api/calendar/disconnect", java.util.Map.of(), java.util.Map.class, true); }
+
+    public PrivacySettingsResponse getPrivacySettings() { return sendGet("/api/privacy/settings", PrivacySettingsResponse.class, true); }
+    public PrivacySettingsResponse updatePrivacySettings(PrivacySettingsRequest req) { return sendJson("PUT", "/api/privacy/settings", req, PrivacySettingsResponse.class, true); }
+    public void deleteAccount() { sendDeleteVoid("/api/privacy/account"); signOut(); }
+
+    private byte[] sendGetBytes(String path) {
+        try {
+            HttpRequest.Builder builder = HttpRequest.newBuilder().uri(URI.create(baseUrl + path)).timeout(Duration.ofSeconds(15)).GET();
+            if (jwtToken != null) builder.header("Authorization", "Bearer " + jwtToken);
+            HttpResponse<byte[]> response = httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofByteArray());
+            if (response.statusCode() >= 200 && response.statusCode() < 300) return response.body();
+            throw new ApiException("Download failed with status " + response.statusCode());
+        } catch (ApiException ex) { throw ex; } catch (Exception ex) { throw new ApiException("Download error: " + ex.getMessage()); }
+    }
+
     private <T> T sendGet(String path, Class<T> responseType, boolean auth) {
         try {
             HttpRequest.Builder builder = HttpRequest.newBuilder().uri(URI.create(baseUrl + path)).timeout(Duration.ofSeconds(12)).GET();

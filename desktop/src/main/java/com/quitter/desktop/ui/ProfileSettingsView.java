@@ -6,12 +6,21 @@ import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.scene.control.*;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
 
+import java.awt.Desktop;
+import java.io.File;
+import java.net.URI;
+import java.nio.file.Files;
+import java.time.LocalTime;
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Editable User Profile & Settings screen (all onboarding fields remain editable anytime).
+ * Complete Settings, Profile Editor, Notifications & Quiet Hours, Google Calendar Sync,
+ * Private Mode PIN, Local-Only Mode, Data Export, and Account Deletion.
  */
 public class ProfileSettingsView extends ScrollPane {
 
@@ -33,6 +42,24 @@ public class ProfileSettingsView extends ScrollPane {
     private final Label aiSummaryLabel = new Label();
     private final Label statusLabel = new Label();
 
+    // Notifications & Quiet Hours
+    private final CheckBox notifWater = new CheckBox("Water reminders");
+    private final CheckBox notifJournal = new CheckBox("Journaling reminders");
+    private final CheckBox notifExercise = new CheckBox("Exercise reminders");
+    private final CheckBox notifMeditation = new CheckBox("Meditation reminders");
+    private final CheckBox notifCraving = new CheckBox("Craving-risk reminders");
+    private final CheckBox notifSleep = new CheckBox("Sleep reminders");
+    private final TextField waterFreqField = new TextField("120");
+    private final TextField quietStartField = new TextField("22:30");
+    private final TextField quietEndField = new TextField("06:30");
+    private final VBox remindersListBox = new VBox(4);
+
+    // Calendar & Privacy
+    private final Label calendarStatusLbl = new Label();
+    private final CheckBox localOnlyCheck = new CheckBox("Local-only mode (disable external Groq/Gemini AI calls)");
+    private final PasswordField pinField = new PasswordField();
+    private final Label privacyStatusLbl = new Label();
+
     public ProfileSettingsView(
             QuitterApiClient apiClient,
             Consumer<Boolean> onDarkModeChanged,
@@ -49,7 +76,7 @@ public class ProfileSettingsView extends ScrollPane {
     }
 
     private void buildLayout() {
-        Label title = new Label("Profile & Settings");
+        Label title = new Label("Profile, Notifications & Privacy Settings");
         title.getStyleClass().add("section-title");
 
         VBox aiCard = new VBox(8);
@@ -60,13 +87,13 @@ public class ProfileSettingsView extends ScrollPane {
         aiSummaryLabel.getStyleClass().add("muted-label");
         aiCard.getChildren().addAll(aiTitle, aiSummaryLabel);
 
+        // Profile editor
         VBox formCard = new VBox(12);
         formCard.getStyleClass().add("card");
         routineBox.getItems().addAll("College", "Work", "Both", "Other");
-
         GridPane grid = new GridPane();
         grid.setHgap(12);
-        grid.setVgap(10);
+        grid.setVgap(8);
         grid.addRow(0, new Label("Name:"), nameField);
         grid.addRow(1, new Label("Age:"), ageField);
         grid.addRow(2, new Label("Occupation:"), occupationField);
@@ -79,6 +106,60 @@ public class ProfileSettingsView extends ScrollPane {
         Button saveBtn = new Button("Save Profile Changes");
         saveBtn.getStyleClass().add("primary-btn");
         saveBtn.setOnAction(e -> saveProfile());
+        darkModeCheck.setOnAction(e -> onDarkModeChanged.accept(darkModeCheck.isSelected()));
+        statusLabel.setWrapText(true);
+        statusLabel.getStyleClass().add("muted-label");
+        formCard.getChildren().addAll(grid, aiConsentCheck, darkModeCheck, saveBtn, statusLabel);
+
+        // Notifications card
+        VBox notifCard = new VBox(10);
+        notifCard.getStyleClass().add("card");
+        Label nTitle = new Label("Configurable Reminders & Quiet Hours");
+        nTitle.getStyleClass().add("card-title");
+        GridPane qGrid = new GridPane();
+        qGrid.setHgap(10);
+        qGrid.setVgap(6);
+        qGrid.addRow(0, new Label("Water frequency (min):"), waterFreqField);
+        qGrid.addRow(1, new Label("Quiet hours start (HH:mm):"), quietStartField, new Label("End:"), quietEndField);
+        Button saveNotifBtn = new Button("Save Notification Preferences");
+        saveNotifBtn.getStyleClass().add("secondary-btn");
+        saveNotifBtn.setOnAction(e -> saveNotifications());
+        Button genSmartBtn = new Button("Generate Today's Smart Reminders");
+        genSmartBtn.getStyleClass().add("secondary-btn");
+        genSmartBtn.setOnAction(e -> generateSmartReminders());
+        notifCard.getChildren().addAll(
+                nTitle,
+                new HBox(12, notifWater, notifJournal, notifExercise),
+                new HBox(12, notifMeditation, notifCraving, notifSleep),
+                qGrid,
+                new HBox(10, saveNotifBtn, genSmartBtn),
+                remindersListBox
+        );
+
+        // Calendar & Privacy card
+        VBox privCard = new VBox(10);
+        privCard.getStyleClass().add("card-pink");
+        Label pTitle = new Label("Google Calendar Sync, Security & Data Control");
+        pTitle.getStyleClass().add("card-title");
+        pinField.setPromptText("Set optional Private Mode PIN (4+ chars)");
+        Button savePrivBtn = new Button("Save Privacy & PIN");
+        savePrivBtn.getStyleClass().add("secondary-btn");
+        savePrivBtn.setOnAction(e -> savePrivacy());
+
+        Button syncCalBtn = new Button("Sync Timetable to Google Calendar");
+        syncCalBtn.getStyleClass().add("secondary-btn");
+        syncCalBtn.setOnAction(e -> Thread.startVirtualThread(() -> {
+            try {
+                SyncResultResponse res = apiClient.syncCalendar();
+                Platform.runLater(() -> calendarStatusLbl.setText(res.message()));
+            } catch (Exception ex) {
+                Platform.runLater(() -> calendarStatusLbl.setText(ex.getMessage()));
+            }
+        }));
+
+        Button exportJsonBtn = new Button("Export Full Backup (JSON)");
+        exportJsonBtn.getStyleClass().add("secondary-btn");
+        exportJsonBtn.setOnAction(e -> exportJson());
 
         Button signOutBtn = new Button("Sign Out");
         signOutBtn.getStyleClass().add("secondary-btn");
@@ -87,19 +168,29 @@ public class ProfileSettingsView extends ScrollPane {
             onSignedOut.run();
         });
 
-        darkModeCheck.setOnAction(e -> onDarkModeChanged.accept(darkModeCheck.isSelected()));
+        Button deleteAccBtn = new Button("Delete Account Permanently");
+        deleteAccBtn.getStyleClass().add("secondary-btn");
+        deleteAccBtn.setStyle("-fx-text-fill: #9B2C4A; -fx-border-color: #9B2C4A;");
+        deleteAccBtn.setOnAction(e -> confirmDeleteAccount());
 
-        statusLabel.setWrapText(true);
-        statusLabel.getStyleClass().add("muted-label");
+        privCard.getChildren().addAll(
+                pTitle, calendarStatusLbl, syncCalBtn,
+                localOnlyCheck, pinField,
+                new HBox(10, savePrivBtn, exportJsonBtn),
+                privacyStatusLbl,
+                new HBox(10, signOutBtn, deleteAccBtn)
+        );
 
-        formCard.getChildren().addAll(grid, aiConsentCheck, darkModeCheck, saveBtn, statusLabel, signOutBtn);
-        rootBox.getChildren().addAll(title, aiCard, formCard);
+        rootBox.getChildren().addAll(title, aiCard, formCard, notifCard, privCard);
     }
 
     public final void loadProfile() {
         Thread.startVirtualThread(() -> {
             try {
                 ProfileResponse profile = apiClient.getProfile();
+                NotificationPrefDto np = apiClient.getNotificationPrefs();
+                CalendarStatusResponse cs = apiClient.getCalendarStatus();
+                PrivacySettingsResponse ps = apiClient.getPrivacySettings();
                 Platform.runLater(() -> {
                     UserSummary u = profile.user();
                     nameField.setText(u.name());
@@ -112,9 +203,23 @@ public class ProfileSettingsView extends ScrollPane {
                     goalsField.setText(u.goals() != null ? u.goals() : "");
                     aiConsentCheck.setSelected(u.aiConsentGranted());
                     darkModeCheck.setSelected(u.darkModeEnabled());
-                    aiSummaryLabel.setText(u.aiProfileSummary() != null && !u.aiProfileSummary().isBlank()
-                            ? u.aiProfileSummary()
-                            : "Complete or save your profile to see your personalized summary.");
+                    aiSummaryLabel.setText(u.aiProfileSummary() != null ? u.aiProfileSummary() : "");
+
+                    notifWater.setSelected(np.waterEnabled());
+                    notifJournal.setSelected(np.journalingEnabled());
+                    notifExercise.setSelected(np.exerciseEnabled());
+                    notifMeditation.setSelected(np.meditationEnabled());
+                    notifCraving.setSelected(np.cravingRiskEnabled());
+                    notifSleep.setSelected(np.sleepEnabled());
+                    waterFreqField.setText(String.valueOf(np.waterFrequencyMinutes()));
+                    quietStartField.setText(np.quietHoursStart().toString());
+                    quietEndField.setText(np.quietHoursEnd().toString());
+
+                    calendarStatusLbl.setText(cs.connected()
+                            ? "Google Calendar connected: " + cs.connectedEmail()
+                            : (cs.oauthConfigured() ? "Google OAuth ready to connect." : "Google OAuth optional (use .ics export in Analytics anytime)."));
+                    localOnlyCheck.setSelected(ps.localOnlyMode());
+                    privacyStatusLbl.setText(ps.pinEnabled() ? "Private Mode PIN is active." : "No Private Mode PIN set.");
                 });
             } catch (Exception ex) {
                 Platform.runLater(() -> statusLabel.setText(ex.getMessage()));
@@ -127,23 +232,94 @@ public class ProfileSettingsView extends ScrollPane {
         Thread.startVirtualThread(() -> {
             try {
                 apiClient.updateProfile(new ProfileUpdateRequest(
-                        nameField.getText().trim(),
-                        age,
-                        occupationField.getText().trim(),
-                        routineBox.getValue(),
-                        "English",
-                        null,
-                        null,
-                        triggersField.getText().trim(),
-                        traitsField.getText().trim(),
-                        interestsField.getText().trim(),
-                        goalsField.getText().trim(),
-                        aiConsentCheck.isSelected(),
-                        darkModeCheck.isSelected()
-                ));
+                        nameField.getText().trim(), age, occupationField.getText().trim(), routineBox.getValue(),
+                        "English", null, null, triggersField.getText().trim(), traitsField.getText().trim(),
+                        interestsField.getText().trim(), goalsField.getText().trim(),
+                        aiConsentCheck.isSelected(), darkModeCheck.isSelected()));
                 Platform.runLater(() -> statusLabel.setText("Profile saved to database!"));
             } catch (Exception ex) {
                 Platform.runLater(() -> statusLabel.setText("Error: " + ex.getMessage()));
+            }
+        });
+    }
+
+    private void saveNotifications() {
+        Thread.startVirtualThread(() -> {
+            try {
+                apiClient.updateNotificationPrefs(new NotificationPrefDto(
+                        notifJournal.isSelected(), notifWater.isSelected(), notifExercise.isSelected(),
+                        notifMeditation.isSelected(), true, notifSleep.isSelected(),
+                        notifCraving.isSelected(), true,
+                        Integer.parseInt(waterFreqField.getText().trim()),
+                        LocalTime.parse(quietStartField.getText().trim()),
+                        LocalTime.parse(quietEndField.getText().trim())
+                ));
+                Platform.runLater(() -> remindersListBox.getChildren().setAll(new Label("Notification preferences saved!")));
+            } catch (Exception ex) {
+                Platform.runLater(() -> remindersListBox.getChildren().setAll(new Label(ex.getMessage())));
+            }
+        });
+    }
+
+    private void generateSmartReminders() {
+        Thread.startVirtualThread(() -> {
+            try {
+                List<ReminderDto> list = apiClient.generateSmartReminders();
+                Platform.runLater(() -> {
+                    remindersListBox.getChildren().clear();
+                    for (ReminderDto r : list) {
+                        remindersListBox.getChildren().add(new Label("• [" + r.scheduledTime() + "] " + r.message()));
+                    }
+                });
+            } catch (Exception ignored) {}
+        });
+    }
+
+    private void savePrivacy() {
+        Thread.startVirtualThread(() -> {
+            try {
+                PrivacySettingsResponse res = apiClient.updatePrivacySettings(new PrivacySettingsRequest(
+                        localOnlyCheck.isSelected(),
+                        pinField.getText(),
+                        false
+                ));
+                Platform.runLater(() -> {
+                    pinField.clear();
+                    privacyStatusLbl.setText("Saved! Local-only: " + res.localOnlyMode() + " · PIN enabled: " + res.pinEnabled());
+                });
+            } catch (Exception ex) {
+                Platform.runLater(() -> privacyStatusLbl.setText(ex.getMessage()));
+            }
+        });
+    }
+
+    private void exportJson() {
+        FileChooser fc = new FileChooser();
+        fc.setTitle("Export Quitter Full Backup (JSON)");
+        fc.setInitialFileName("quitter-backup.json");
+        File file = fc.showSaveDialog(getScene().getWindow());
+        if (file == null) return;
+        Thread.startVirtualThread(() -> {
+            try {
+                byte[] bytes = apiClient.downloadJsonBackup();
+                Files.write(file.toPath(), bytes);
+                Platform.runLater(() -> privacyStatusLbl.setText("Backup exported to " + file.getAbsolutePath()));
+            } catch (Exception ex) {
+                Platform.runLater(() -> privacyStatusLbl.setText(ex.getMessage()));
+            }
+        });
+    }
+
+    private void confirmDeleteAccount() {
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                "Delete your Quitter account and all stored logs permanently?",
+                ButtonType.CANCEL, ButtonType.OK);
+        confirm.showAndWait().ifPresent(btn -> {
+            if (btn == ButtonType.OK) {
+                Thread.startVirtualThread(() -> {
+                    apiClient.deleteAccount();
+                    Platform.runLater(onSignedOut);
+                });
             }
         });
     }

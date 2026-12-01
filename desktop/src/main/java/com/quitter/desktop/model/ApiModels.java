@@ -211,4 +211,29 @@ public final class ApiModels {
 
     public record BadgeStatus(String badgeCode, String title, String description, boolean unlocked, Instant unlockedAt) {}
     public record AchievementBundle(int unlockedCount, int totalCount, String supportiveNote, List<BadgeStatus> badges) {}
+
+    // Phase 5 models
+    public record AnalyticsBundle(
+            LocalDate startDate, LocalDate endDate, String currencySymbol,
+            int totalCigarettesSmoked, int totalCigarettesAvoided, double totalEstimatedMoneySaved,
+            int smokeFreeDays, int currentStreak, int longestStreak,
+            long cravingsLogged, long cravingsResisted, int exerciseSessions, int exerciseMinutes,
+            int unlockedAchievements, java.util.Map<String, Long> triggerFrequency,
+            java.util.Map<String, Long> moodFrequency, List<DailySummary> dailySeries
+    ) {}
+
+    public record NotificationPrefDto(
+            boolean journalingEnabled, boolean waterEnabled, boolean exerciseEnabled,
+            boolean meditationEnabled, boolean timetableEnabled, boolean sleepEnabled,
+            boolean cravingRiskEnabled, boolean dailyCheckInEnabled,
+            int waterFrequencyMinutes, LocalTime quietHoursStart, LocalTime quietHoursEnd
+    ) {}
+
+    public record ReminderDto(Long id, String reminderType, String message, LocalTime scheduledTime, boolean readFlag, Instant createdAt) {}
+
+    public record CalendarStatusResponse(boolean oauthConfigured, boolean connected, String connectedEmail, Instant lastSyncedAt, String authUrl) {}
+    public record SyncResultResponse(int exportedCount, int importedCount, String message) {}
+
+    public record PrivacySettingsRequest(boolean localOnlyMode, String newPin, boolean clearPin) {}
+    public record PrivacySettingsResponse(boolean localOnlyMode, boolean pinEnabled) {}
 }

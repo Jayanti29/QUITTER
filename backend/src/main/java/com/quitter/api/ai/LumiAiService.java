@@ -62,7 +62,7 @@ public class LumiAiService {
     }
 
     public String generateOnboardingProfile(AppUser user, int baselineDaily) {
-        if (!user.isAiConsentGranted()) {
+        if (!user.isAiConsentGranted() || user.isLocalOnlyMode()) {
             return buildOfflineProfileSummary(user, baselineDaily);
         }
         String prompt = String.format(
@@ -92,7 +92,7 @@ public class LumiAiService {
                     "Hello %s! Today is another gentle chance to bloom. Check in whenever you're ready.",
                     user.getName());
         };
-        if (!user.isAiConsentGranted()) {
+        if (!user.isAiConsentGranted() || user.isLocalOnlyMode()) {
             return offline;
         }
         String prompt = String.format(
@@ -110,7 +110,7 @@ public class LumiAiService {
             case "happy" -> "I love seeing you in good spirits! Protect this good energy with a glass of water and a quick celebration of how far you've come.";
             default -> "Thank you for checking in with yourself. Noticing how you feel is already a calm, strong step forward.";
         };
-        if (!user.isAiConsentGranted()) {
+        if (!user.isAiConsentGranted() || user.isLocalOnlyMode()) {
             return offline;
         }
         String prompt = String.format(
@@ -124,7 +124,7 @@ public class LumiAiService {
                 + "Let's understand what happened"
                 + (triggerReason != null && !triggerReason.isBlank() ? " around '" + triggerReason + "'" : "")
                 + " so we can gently adjust tomorrow's plan. You are still moving forward.";
-        if (!user.isAiConsentGranted()) {
+        if (!user.isAiConsentGranted() || user.isLocalOnlyMode()) {
             return offline;
         }
         String prompt = String.format(
@@ -147,7 +147,7 @@ public class LumiAiService {
                     "I'm right here with you, %s. Based on your goals (%s), try a small grounding break: drink cool water, stretch for 3 minutes, or check Discover Yourself for something fun!",
                     user.getName(), safe(user.getGoals(), "staying steady"));
         }
-        if (!user.isAiConsentGranted()) {
+        if (!user.isAiConsentGranted() || user.isLocalOnlyMode()) {
             return offline;
         }
         String prompt = String.format(
@@ -161,7 +161,7 @@ public class LumiAiService {
                 "Weekly Reflection for %s: You are building awareness around your routines and triggers. "
                         + "Keep celebrating smoke-free moments, schedule 5-minute walks right after meals, and use Urge Surfing whenever a wave hits.",
                 user.getName());
-        if (!user.isAiConsentGranted()) {
+        if (!user.isAiConsentGranted() || user.isLocalOnlyMode()) {
             return offline;
         }
         String prompt = "Summarize this weekly progress warmly in 3-4 sentences and suggest one gentle focus for next week (no medical diagnoses):\n"

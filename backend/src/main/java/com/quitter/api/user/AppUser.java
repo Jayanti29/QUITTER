@@ -60,6 +60,11 @@ public class AppUser {
 
     private boolean darkModeEnabled = false;
 
+    private boolean localOnlyMode = false;
+
+    @Column(length = 120)
+    private String privatePinHash;
+
     private int longestStreakDays = 0;
 
     @Column(nullable = false, updatable = false)
@@ -110,6 +115,10 @@ public class AppUser {
     public void setAiConsentGranted(boolean aiConsentGranted) { this.aiConsentGranted = aiConsentGranted; }
     public boolean isDarkModeEnabled() { return darkModeEnabled; }
     public void setDarkModeEnabled(boolean darkModeEnabled) { this.darkModeEnabled = darkModeEnabled; }
+    public boolean isLocalOnlyMode() { return localOnlyMode; }
+    public void setLocalOnlyMode(boolean localOnlyMode) { this.localOnlyMode = localOnlyMode; }
+    public String getPrivatePinHash() { return privatePinHash; }
+    public void setPrivatePinHash(String privatePinHash) { this.privatePinHash = privatePinHash; }
     public int getLongestStreakDays() { return longestStreakDays; }
     public void setLongestStreakDays(int longestStreakDays) { this.longestStreakDays = longestStreakDays; }
     public Instant getCreatedAt() { return createdAt; }

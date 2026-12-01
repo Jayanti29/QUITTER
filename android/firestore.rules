@@ -253,6 +253,67 @@ service cloud.firestore {
         data.priceSnapshot <= 100000;
     }
 
+    function isValidCravingSession(data, cravingId) {
+      return hasRequiredFields([
+          'id',
+          'logDate',
+          'initialIntensity',
+          'postTimerIntensity',
+          'triggerType',
+          'cravingPassed'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id',
+          'logDate',
+          'initialIntensity',
+          'postTimerIntensity',
+          'triggerType',
+          'cravingPassed'
+        ]) &&
+        validStringLength(data.id, 1, 100) &&
+        data.id == cravingId &&
+        isValidDateOnlyString(data.logDate) &&
+        data.initialIntensity is int &&
+        data.initialIntensity >= 1 &&
+        data.initialIntensity <= 10 &&
+        data.postTimerIntensity is int &&
+        data.postTimerIntensity >= 1 &&
+        data.postTimerIntensity <= 10 &&
+        validStringLength(data.triggerType, 0, 120) &&
+        data.cravingPassed is bool;
+    }
+
+    function isValidJournalEntry(data, entryId) {
+      return hasRequiredFields([
+          'id',
+          'entryDate',
+          'mood',
+          'anxietyLevel',
+          'gratefulFor',
+          'freeText',
+          'excludeFromAi'
+        ]) &&
+        hasOnlyAllowedFields([
+          'id',
+          'entryDate',
+          'mood',
+          'anxietyLevel',
+          'gratefulFor',
+          'freeText',
+          'excludeFromAi'
+        ]) &&
+        validStringLength(data.id, 1, 100) &&
+        data.id == entryId &&
+        isValidDateOnlyString(data.entryDate) &&
+        validStringLength(data.mood, 1, 60) &&
+        data.anxietyLevel is int &&
+        data.anxietyLevel >= 1 &&
+        data.anxietyLevel <= 10 &&
+        validStringLength(data.gratefulFor, 0, 400) &&
+        validStringLength(data.freeText, 0, 3000) &&
+        data.excludeFromAi is bool;
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -278,6 +339,28 @@ service cloud.firestore {
         allow update: if isOwner(uid) &&
           areImmutableFieldsUnchanged(['id']) &&
           isValidSmokingLog(request.resource.data, logId);
+        allow delete: if isOwner(uid);
+      }
+
+      // Emergency craving sessions subcollection: strictly private to the owning user.
+      match /cravings/{cravingId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) &&
+          isValidCravingSession(request.resource.data, cravingId);
+        allow update: if isOwner(uid) &&
+          areImmutableFieldsUnchanged(['id']) &&
+          isValidCravingSession(request.resource.data, cravingId);
+        allow delete: if isOwner(uid);
+      }
+
+      // Private emotional journal entries subcollection: strictly private to the owning user.
+      match /journal_entries/{entryId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) &&
+          isValidJournalEntry(request.resource.data, entryId);
+        allow update: if isOwner(uid) &&
+          areImmutableFieldsUnchanged(['id']) &&
+          isValidJournalEntry(request.resource.data, entryId);
         allow delete: if isOwner(uid);
       }
     }

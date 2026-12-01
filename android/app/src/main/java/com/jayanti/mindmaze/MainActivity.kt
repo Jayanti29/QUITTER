@@ -8,9 +8,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
-import com.jayanti.mindmaze.data.QuitterRepository
-import com.jayanti.mindmaze.data.SmokingLogItem
-import com.jayanti.mindmaze.data.UserProfile
+import com.jayanti.mindmaze.data.*
 import com.jayanti.mindmaze.ui.screens.DashboardAndTrackerScreen
 import com.jayanti.mindmaze.ui.screens.OnboardingScreen
 import com.jayanti.mindmaze.ui.screens.WelcomeScreen
@@ -29,6 +27,7 @@ class MainActivity : ComponentActivity() {
                     var screen by remember { mutableStateOf(if (repository.currentUid() != null) "dashboard" else "welcome") }
                     var profile by remember { mutableStateOf(UserProfile()) }
                     var logs by remember { mutableStateOf<List<SmokingLogItem>>(emptyList()) }
+                    var cravings by remember { mutableStateOf<List<CravingSessionItem>>(emptyList()) }
                     var loading by remember { mutableStateOf(false) }
                     var error by remember { mutableStateOf<String?>(null) }
                     var banner by remember { mutableStateOf<String?>(null) }
@@ -40,6 +39,7 @@ class MainActivity : ComponentActivity() {
                             runCatching {
                                 profile = repository.fetchProfile(uid)
                                 logs = repository.fetchLogs(uid)
+                                cravings = repository.fetchCravings(uid)
                             }.onFailure { error = it.message }
                         }
                     }
@@ -58,6 +58,7 @@ class MainActivity : ComponentActivity() {
                                         .onSuccess {
                                             profile = it
                                             logs = repository.fetchLogs(it.uid)
+                                            cravings = repository.fetchCravings(it.uid)
                                             screen = "dashboard"
                                         }
                                         .onFailure { error = it.message }
@@ -79,6 +80,7 @@ class MainActivity : ComponentActivity() {
                                         .onSuccess {
                                             profile = it
                                             logs = emptyList()
+                                            cravings = emptyList()
                                             screen = "dashboard"
                                         }
                                         .onFailure { error = it.message }
@@ -92,6 +94,7 @@ class MainActivity : ComponentActivity() {
                         "dashboard" -> DashboardAndTrackerScreen(
                             profile = profile,
                             logs = logs,
+                            cravings = cravings,
                             supportiveBanner = banner,
                             onSaveLog = { item ->
                                 val uid = repository.currentUid() ?: return@DashboardAndTrackerScreen
@@ -112,6 +115,23 @@ class MainActivity : ComponentActivity() {
                                 scope.launch {
                                     runCatching { repository.deleteLog(uid, id) }
                                         .onSuccess { logs = repository.fetchLogs(uid) }
+                                }
+                            },
+                            onSaveCraving = { cItem ->
+                                val uid = repository.currentUid() ?: return@DashboardAndTrackerScreen
+                                scope.launch {
+                                    runCatching { repository.saveCraving(uid, cItem) }
+                                        .onSuccess {
+                                            cravings = repository.fetchCravings(uid)
+                                            banner = "You surfed the urge! That resisted craving is saved to your progress."
+                                        }
+                                }
+                            },
+                            onSaveJournal = { jItem ->
+                                val uid = repository.currentUid() ?: return@DashboardAndTrackerScreen
+                                scope.launch {
+                                    runCatching { repository.saveJournal(uid, jItem) }
+                                        .onSuccess { banner = "Journal reflection saved ♡" }
                                 }
                             },
                             onOpenSupport = { showSupportDialog = true },

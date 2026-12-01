@@ -3,90 +3,68 @@
 > *Your journey. Your pace. Your comeback.*  
 > *A little better, every single day.*
 
-Quitter is a personal, AI-powered smoking cessation and wellness companion built with a warm, non-judgmental philosophy: **never shame the user for smoking, never erase past progress on a relapse, and celebrate every small step forward.**
+Quitter is a full-stack AI-powered smoking cessation and personal wellness companion built across **Spring Boot**, **JavaFX**, and **Android (Jetpack Compose + Firebase)** with a warm, supportive philosophy: **never shame the user for smoking, never erase past progress on a relapse, and combine evidence-based cessation support with healthier daily routines.**
 
 ---
 
-## Repository Structure (Phase 1)
+## Architecture
 
 ```
 QUITTER/
 ├── pom.xml                     # Root Maven multi-module build (Java 21)
-├── .env.example                # Environment variable template (Groq, Gemini, DB, JWT)
-├── backend/                    # Spring Boot 3.4.5 REST API (Auth, Profile, Smoking Tracker, Lumi AI, Support)
-├── desktop/                    # JavaFX 21.0.6 Desktop App (Pastel & Dark Themes, Onboarding, Dashboard, Tracker)
+├── .env.example                # Environment variable template (Groq, Gemini, Google Calendar OAuth, DB, JWT)
+├── backend/                    # Spring Boot 3.4.5 REST API + JPA + OpenPDF
+├── desktop/                    # JavaFX 21.0.6 Desktop Client (12-item Sidebar, Pastel & Dark Themes)
 └── android/                    # Kotlin + Jetpack Compose Android App (Firebase Auth/Firestore, com.jayanti.mindmaze)
 ```
 
 ---
 
-## Phase 1 Implemented Features
+## Implemented Modules (Phases 1–5 Complete)
 
-1. **Welcome & Interactive 5-Step Onboarding**
-   - Screen 01: Welcome (*"Ready to bloom again?"*) + Sign In + Get Started
-   - Screen 02: Profile (Name, Age, Occupation, Daily Routine, Wake/Sleep schedule)
-   - Screen 03: Smoking Habits & Baseline (Daily cigarettes, Price/cig, Years smoking, Triggers)
-   - Screen 04: Personality & Interests
-   - Screen 05: Goals & Lumi AI Consent
-2. **Authentication & Database Persistence**
-   - BCrypt password hashing + stateless JWT authentication (`/api/auth/register`, `/api/auth/login`, `/api/auth/me`)
-   - Local file-backed H2 database (`./data/quitter-db` in PostgreSQL compatibility mode) and ready-to-use `postgres` profile (`application.yml`)
-   - Android Firebase Auth + Cloud Firestore (`users/{uid}` and `users/{uid}/smoking_logs`) + `android/firestore.rules`
-3. **Live Main Dashboard**
-   - Real database stats (Smoked today, Saved today, Cigarettes avoided, Current & Longest streak)
-   - Animated circular `ProgressRing`
-   - Lumi AI Daily Note & Quick Mood Check-in (`Groq` primary → `Gemini` fallback → warm offline fallback)
-4. **Smoking Tracker (Full CRUD)**
-   - Log smoke-free check-ins or cigarette entries with exact date, time, timezone, trigger, mood, and notes
-   - Edit or delete incorrect entries
-   - Distinguishes `SMOKE_FREE`, `REDUCED`, `INCREASED`, and `NO_DATA` (missing days are never treated as zero)
-   - Updating baseline preserves historical log snapshots
-5. **Permanent "Get Professional Help"**
-   - National Tobacco Quitline (India): **1800-11-2356**
-   - NIMHANS Bengaluru Tobacco Quitline: **Tue–Sun, 8 AM–8 PM**
-   - WHO evidence-based cessation guidance
+1. **Welcome & 5-Step Interactive Onboarding** — Profile, routine, smoking baseline, triggers, personality, interests, goals, AI consent.
+2. **My Dashboard** — Real-time DB metrics, animated `ProgressRing`, consumption vs. avoided `BarChart`, Today's Timetable, Lumi daily note & mood check-in.
+3. **Smoking Tracker** — Full CRUD (`SMOKE_FREE`, `REDUCED`, `INCREASED`, `NO_DATA`), historical baseline/price snapshots, non-shaming relapse support.
+4. **Emergency Craving Mode ("I WANT TO SMOKE")** — Calming full-screen urge-surfing timer, 1–10 intensity before/after, grounding breathwork, SOS contact reminder, repeatable rounds.
+5. **Talk to Lumi & Trigger Intelligence Engine** — Multi-turn Lumi chat (`Groq` primary → `Gemini` fallback → offline fallback), timetable risky-slot interventions, social refusal scripts, weekly AI report (never diagnoses mental health conditions).
+6. **Smart Timetable & Habits** — Drag-and-drop time-slot swapping, 8:15 AM–4:15 PM College routine loader, missed-activity rescheduling, habit streaks, Google Calendar OAuth 2.0 sync & `.ics` export.
+7. **Emotional Journal** — 8 daily guided prompts, anxiety 1–10 slider, free text, and private `excludeFromAi` toggle.
+8. **Discover Yourself & Book Library** — Personality/time/energy-aware daily picks, *"I'm bored. Surprise me!"*, searchable book library with verified URLs, reading progress, and notes.
+9. **Fitness, Yoga & Mindful Recovery** — Beginner (5–10m), Intermediate (15–25m), Advanced (30–45m) routines, breathing/meditation, stamina tracking.
+10. **Nutrition & Hydration** — Water tracker, lemon mint / cucumber / watermelon drinks, fruit bowls, balanced Indian meals, grocery list (no detox/supplement claims).
+11. **My Savings & Achievements** — Daily/weekly/monthly/total savings, cigarette expense calculator, Reward Shop goals, and permanent milestone badges preserved across relapses.
+12. **Analytics, Notifications & Privacy** — Weekly/monthly charts, PDF report export, configurable reminders with quiet hours, Local-only mode, BCrypt PIN lock, JSON backup export, and account deletion.
+13. **Permanent Get Professional Help** — National Tobacco Quitline (`1800-11-2356`), NIMHANS Bengaluru Quitline (`Tue–Sun, 8 AM–8 PM`), and WHO cessation guidance.
 
 ---
 
-## How to Run Locally
+## Security & API Keys
 
-### 1. Configure Secrets (Never Commit `.env` or `google-services.json`)
-```bash
-cp .env.example .env
-# Edit .env with your GROQ_API_KEY and GEMINI_API_KEY
-```
-For Android, copy your Firebase `google-services.json` into `android/app/google-services.json` (template at `android/app/google-services.example.json`).
+- **Never commit `.env`, `google-services.json`, or `local.properties`.** They are listed in `.gitignore`.
+- Configure local keys via `.env` (copied from `.env.example`):
+  - `GROQ_API_KEY` (primary AI provider)
+  - `GEMINI_API_KEY` (automatic fallback AI provider)
+  - `GOOGLE_CALENDAR_CLIENT_ID` / `GOOGLE_CALENDAR_CLIENT_SECRET` (optional OAuth 2.0 sync)
+- For Android, place your Firebase config at `android/app/google-services.json` (template at `android/app/google-services.example.json`).
 
-### 2. Run Backend Tests & Start Spring Boot API
+---
+
+## Build, Test & Package Locally
+
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21
 export PATH="$JAVA_HOME/bin:$PATH"
 
-mvn test
+# 1. Run all backend & desktop tests + package JARs
+mvn clean package
+
+# 2. Run Spring Boot backend (port 8080; add --spring.profiles.active=postgres for PostgreSQL)
 mvn -pl backend spring-boot:run
-```
-Backend runs on `http://localhost:8080`.
 
-### 3. Run JavaFX Desktop App
-In a second terminal:
-```bash
-export JAVA_HOME=/opt/homebrew/opt/openjdk@21
-export PATH="$JAVA_HOME/bin:$PATH"
-
+# 3. Launch JavaFX Desktop application
 mvn -pl desktop javafx:run
-```
 
-### 4. Build Android App (after placing `google-services.json`)
-```bash
+# 4. Run Android unit tests & assemble debug APK
 cd android
 gradle testDebugUnitTest assembleDebug
 ```
-
----
-
-## Roadmap
-- **Phase 1 (Complete):** Project setup, Welcome, Onboarding, Auth, DB, Live Dashboard, Smoking Tracker, Desktop + Android + Firebase setup
-- **Phase 2:** Smart Timetable, Emotional Journal, Savings Goals & Charts
-- **Phase 3:** Full Lumi AI Companion, Trigger Intelligence Engine, Weekly AI Reports
-- **Phase 4:** Body & Mind (Fitness/Yoga/Meditation), Nutrition & Hydration, Book Library, Boredom Buster, Achievements
-- **Phase 5:** Google Calendar OAuth sync, Notifications, PDF Export, Packaging

@@ -9,9 +9,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.jayanti.mindmaze.data.SmokingCalculator
-import com.jayanti.mindmaze.data.SmokingLogItem
-import com.jayanti.mindmaze.data.UserProfile
+import com.jayanti.mindmaze.data.*
+import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -20,17 +19,40 @@ import java.time.format.DateTimeFormatter
 fun DashboardAndTrackerScreen(
     profile: UserProfile,
     logs: List<SmokingLogItem>,
+    cravings: List<CravingSessionItem>,
     supportiveBanner: String?,
     onSaveLog: (SmokingLogItem) -> Unit,
     onDeleteLog: (String) -> Unit,
+    onSaveCraving: (CravingSessionItem) -> Unit,
+    onSaveJournal: (JournalNoteItem) -> Unit,
     onOpenSupport: () -> Unit,
     onSignOut: () -> Unit
 ) {
-    val summary = remember(profile, logs) { SmokingCalculator.summarize(profile, logs) }
+    val summary = remember(profile, logs, cravings) { SmokingCalculator.summarize(profile, logs, cravings) }
     var smoked by remember { mutableStateOf(false) }
     var cigCountText by remember { mutableStateOf("1") }
     var triggerText by remember { mutableStateOf("When bored") }
     var notesText by remember { mutableStateOf("") }
+
+    // Emergency Craving Mode state
+    var showEmergency by remember { mutableStateOf(false) }
+    var secondsLeft by remember { mutableIntStateOf(300) }
+    var timerRunning by remember { mutableStateOf(false) }
+    var urgeBefore by remember { mutableFloatStateOf(7f) }
+    var urgeAfter by remember { mutableFloatStateOf(3f) }
+
+    // Quick Journal state
+    var journalMood by remember { mutableStateOf("Hopeful") }
+    var journalText by remember { mutableStateOf("") }
+    var excludeAi by remember { mutableStateOf(false) }
+
+    LaunchedEffect(timerRunning) {
+        while (timerRunning && secondsLeft > 0) {
+            delay(1000)
+            secondsLeft--
+        }
+        if (secondsLeft == 0) timerRunning = false
+    }
 
     Column(
         modifier = Modifier
@@ -47,6 +69,14 @@ fun DashboardAndTrackerScreen(
             TextButton(onClick = onSignOut) { Text("Sign Out") }
         }
 
+        Button(
+            onClick = { showEmergency = true; secondsLeft = 300 },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(50)
+        ) {
+            Text("🆘 I WANT TO SMOKE · 5-Min Urge Surfing")
+        }
+
         if (!supportiveBanner.isNullOrBlank()) {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                 Text(supportiveBanner, modifier = Modifier.padding(14.dp), style = MaterialTheme.typography.bodyMedium)
@@ -58,7 +88,7 @@ fun DashboardAndTrackerScreen(
             StatTile("Saved today", "${profile.currencySymbol}${summary.savedToday.toInt()}", Modifier.weight(1f))
         }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatTile("Avoided today", "${summary.avoidedToday}", Modifier.weight(1f))
+            StatTile("Cravings resisted", "${summary.cravingsResisted}", Modifier.weight(1f))
             StatTile("Streak", "${summary.currentStreak}d (Best ${summary.longestStreak}d)", Modifier.weight(1f))
         }
 
@@ -71,7 +101,7 @@ fun DashboardAndTrackerScreen(
                 }
                 if (smoked) {
                     OutlinedTextField(value = cigCountText, onValueChange = { cigCountText = it }, label = { Text("How many cigarettes?") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = triggerText, onValueChange = { triggerText = it }, label = { Text("Trigger (e.g. After meals, Bored)") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = triggerText, onValueChange = { triggerText = it }, label = { Text("Trigger") }, modifier = Modifier.fillMaxWidth())
                 }
                 OutlinedTextField(value = notesText, onValueChange = { notesText = it }, label = { Text("Optional notes") }, modifier = Modifier.fillMaxWidth())
                 Button(
@@ -101,11 +131,39 @@ fun DashboardAndTrackerScreen(
 
         Card(shape = RoundedCornerShape(20.dp)) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Emotional Journal · Quick Reflection", fontWeight = FontWeight.Bold)
+                OutlinedTextField(value = journalMood, onValueChange = { journalMood = it }, label = { Text("Mood") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = journalText, onValueChange = { journalText = it }, label = { Text("Thoughts or triggers") }, modifier = Modifier.fillMaxWidth())
+                Row {
+                    Checkbox(checked = excludeAi, onCheckedChange = { excludeAi = it })
+                    Text("Private entry: exclude from AI analysis", modifier = Modifier.padding(top = 12.dp))
+                }
+                Button(
+                    onClick = {
+                        onSaveJournal(
+                            JournalNoteItem(
+                                mood = journalMood.ifBlank { "Hopeful" },
+                                freeText = journalText,
+                                excludeFromAi = excludeAi
+                            )
+                        )
+                        journalText = ""
+                    },
+                    shape = RoundedCornerShape(50),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Save Journal Entry ♡")
+                }
+            }
+        }
+
+        Card(shape = RoundedCornerShape(20.dp)) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Recent Logs", fontWeight = FontWeight.Bold)
                 if (logs.isEmpty()) {
                     Text("No recorded entries yet. Missing days are never treated as zero.")
                 } else {
-                    logs.take(10).forEach { log ->
+                    logs.take(8).forEach { log ->
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
@@ -128,6 +186,49 @@ fun DashboardAndTrackerScreen(
         OutlinedButton(onClick = onOpenSupport, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(50)) {
             Text("Get Professional Help (India Quitline: 1800-11-2356)")
         }
+    }
+
+    if (showEmergency) {
+        AlertDialog(
+            onDismissRequest = { timerRunning = false; showEmergency = false },
+            title = { Text("Urge Surfing · Breathe 🌸") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val m = secondsLeft / 60
+                    val s = secondsLeft % 60
+                    Text("Timer: %02d:%02d".format(m, s), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text("Inhale 4s · Hold 4s · Exhale 6s. Sip lemon water or take a 5-min walk.")
+                    Text("Urge before: ${urgeBefore.toInt()}/10")
+                    Slider(value = urgeBefore, onValueChange = { urgeBefore = it }, valueRange = 1f..10f)
+                    Text("Urge after: ${urgeAfter.toInt()}/10")
+                    Slider(value = urgeAfter, onValueChange = { urgeAfter = it }, valueRange = 1f..10f)
+                }
+            },
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { timerRunning = !timerRunning }) {
+                        Text(if (timerRunning) "Pause" else "Start 5-Min Timer")
+                    }
+                    Button(onClick = {
+                        timerRunning = false
+                        onSaveCraving(
+                            CravingSessionItem(
+                                initialIntensity = urgeBefore.toInt(),
+                                postTimerIntensity = urgeAfter.toInt(),
+                                triggerType = triggerText,
+                                cravingPassed = true
+                            )
+                        )
+                        showEmergency = false
+                    }) {
+                        Text("Craving Passed!")
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { timerRunning = false; showEmergency = false }) { Text("Close") }
+            }
+        )
     }
 }
 

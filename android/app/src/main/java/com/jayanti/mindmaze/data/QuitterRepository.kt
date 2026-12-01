@@ -8,7 +8,6 @@ import java.util.UUID
 
 /**
  * Firebase Auth + Cloud Firestore repository for the Quitter Android client.
- * Stores profiles under users/{uid} and smoking logs under users/{uid}/smoking_logs.
  */
 class QuitterRepository {
     private val auth: FirebaseAuth = FirebaseAuth.getInstance()
@@ -69,6 +68,30 @@ class QuitterRepository {
             .document(logId)
             .delete()
             .await()
+    }
+
+    suspend fun fetchCravings(uid: String): List<CravingSessionItem> {
+        val snap = db.collection("users")
+            .document(uid)
+            .collection("cravings")
+            .orderBy("logDate", Query.Direction.DESCENDING)
+            .get()
+            .await()
+        return snap.documents.mapNotNull { it.toObject(CravingSessionItem::class.java)?.copy(id = it.id) }
+    }
+
+    suspend fun saveCraving(uid: String, item: CravingSessionItem): CravingSessionItem {
+        val id = item.id.ifBlank { UUID.randomUUID().toString() }
+        val payload = item.copy(id = id)
+        db.collection("users").document(uid).collection("cravings").document(id).set(payload).await()
+        return payload
+    }
+
+    suspend fun saveJournal(uid: String, item: JournalNoteItem): JournalNoteItem {
+        val id = item.id.ifBlank { UUID.randomUUID().toString() }
+        val payload = item.copy(id = id)
+        db.collection("users").document(uid).collection("journal_entries").document(id).set(payload).await()
+        return payload
     }
 
     fun signOut() {

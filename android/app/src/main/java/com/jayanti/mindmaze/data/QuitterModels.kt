@@ -38,6 +38,25 @@ data class SmokingLogItem(
     val priceSnapshot: Double = 20.0
 )
 
+data class CravingSessionItem(
+    val id: String = "",
+    val logDate: String = LocalDate.now().toString(),
+    val initialIntensity: Int = 7,
+    val postTimerIntensity: Int = 3,
+    val triggerType: String = "Boredom",
+    val cravingPassed: Boolean = true
+)
+
+data class JournalNoteItem(
+    val id: String = "",
+    val entryDate: String = LocalDate.now().toString(),
+    val mood: String = "Hopeful",
+    val anxietyLevel: Int = 3,
+    val gratefulFor: String = "",
+    val freeText: String = "",
+    val excludeFromAi: Boolean = false
+)
+
 data class DashboardSummary(
     val smokedToday: Int = 0,
     val avoidedToday: Int = 0,
@@ -45,11 +64,17 @@ data class DashboardSummary(
     val currentStreak: Int = 0,
     val longestStreak: Int = 0,
     val todayStatus: DayStatus = DayStatus.NO_DATA,
-    val totalSaved: Double = 0.0
+    val totalSaved: Double = 0.0,
+    val cravingsResisted: Int = 0
 )
 
 object SmokingCalculator {
-    fun summarize(profile: UserProfile, logs: List<SmokingLogItem>, today: LocalDate = LocalDate.now()): DashboardSummary {
+    fun summarize(
+        profile: UserProfile,
+        logs: List<SmokingLogItem>,
+        cravings: List<CravingSessionItem> = emptyList(),
+        today: LocalDate = LocalDate.now()
+    ): DashboardSummary {
         val byDate = logs.groupBy { it.logDate }
         val todayStr = today.toString()
         val todayLogs = byDate[todayStr]
@@ -93,7 +118,8 @@ object SmokingCalculator {
             currentStreak = streak,
             longestStreak = maxOf(profile.longestStreakDays, streak),
             todayStatus = todayStatus,
-            totalSaved = totalSaved
+            totalSaved = totalSaved,
+            cravingsResisted = cravings.count { it.cravingPassed }
         )
     }
 }

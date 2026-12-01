@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Main authenticated application shell with sidebar navigation (Phase 4).
+ * Complete 12-item Sidebar Application Shell (Phases 1–5).
  */
 public class MainShellView extends BorderPane {
 
@@ -25,6 +25,7 @@ public class MainShellView extends BorderPane {
     private final NutritionView nutritionView;
     private final SavingsView savingsView;
     private final AchievementsView achievementsView;
+    private final AnalyticsView analyticsView;
     private final ProfileSettingsView settingsView;
 
     private final Button homeBtn = navButton("🏠  Home");
@@ -37,6 +38,7 @@ public class MainShellView extends BorderPane {
     private final Button nutritionBtn = navButton("🍋  Nutrition");
     private final Button savingsBtn = navButton("💰  My Savings");
     private final Button achievementsBtn = navButton("🏆  Achievements");
+    private final Button analyticsBtn = navButton("📊  Analytics");
     private final Button settingsBtn = navButton("⚙️  Settings");
 
     public MainShellView(
@@ -46,13 +48,13 @@ public class MainShellView extends BorderPane {
             Consumer<Boolean> onDarkModeChanged,
             Runnable onSignedOut) {
 
-        VBox sidebar = new VBox(5);
+        VBox sidebar = new VBox(4);
         sidebar.getStyleClass().add("sidebar");
         sidebar.setPrefWidth(245);
 
         Label brand = new Label("quitter 🌸");
         brand.getStyleClass().add("brand-title");
-        Label subtitle = new Label("Hi, " + userName + " · Phase 4");
+        Label subtitle = new Label("Hi, " + userName);
         subtitle.getStyleClass().add("brand-subtitle");
 
         Button emergencyBtn = new Button("🆘  I WANT TO SMOKE");
@@ -73,7 +75,7 @@ public class MainShellView extends BorderPane {
                 emergencyBtn,
                 new Region() {{ setPrefHeight(6); }},
                 homeBtn, trackerBtn, lumiBtn, timetableBtn, journalBtn,
-                discoverBtn, fitnessBtn, nutritionBtn, savingsBtn, achievementsBtn, settingsBtn,
+                discoverBtn, fitnessBtn, nutritionBtn, savingsBtn, achievementsBtn, analyticsBtn, settingsBtn,
                 spacer, helpBtn
         );
 
@@ -88,10 +90,12 @@ public class MainShellView extends BorderPane {
         nutritionView = new NutritionView(apiClient, () -> dashboardView.refresh());
         savingsView = new SavingsView(apiClient);
         achievementsView = new AchievementsView(apiClient);
+        analyticsView = new AnalyticsView(apiClient);
         trackerView = new SmokingTrackerView(apiClient, () -> {
             dashboardView.refresh();
             savingsView.refresh();
             achievementsView.refresh();
+            analyticsView.refresh();
         });
         settingsView = new ProfileSettingsView(apiClient, onDarkModeChanged, onSignedOut);
 
@@ -105,6 +109,7 @@ public class MainShellView extends BorderPane {
         nutritionBtn.setOnAction(e -> showNutrition());
         savingsBtn.setOnAction(e -> showSavings());
         achievementsBtn.setOnAction(e -> showAchievements());
+        analyticsBtn.setOnAction(e -> showAnalytics());
         settingsBtn.setOnAction(e -> showSettings());
 
         setLeft(sidebar);
@@ -121,7 +126,7 @@ public class MainShellView extends BorderPane {
 
     private void setActive(Button active) {
         for (Button b : List.of(homeBtn, trackerBtn, lumiBtn, timetableBtn, journalBtn,
-                discoverBtn, fitnessBtn, nutritionBtn, savingsBtn, achievementsBtn, settingsBtn)) {
+                discoverBtn, fitnessBtn, nutritionBtn, savingsBtn, achievementsBtn, analyticsBtn, settingsBtn)) {
             b.getStyleClass().remove("nav-btn-active");
             if (!b.getStyleClass().contains("nav-btn")) b.getStyleClass().add("nav-btn");
         }
@@ -138,5 +143,6 @@ public class MainShellView extends BorderPane {
     private void showNutrition() { setActive(nutritionBtn); nutritionView.refresh(); contentPane.getChildren().setAll(nutritionView); }
     private void showSavings() { setActive(savingsBtn); savingsView.refresh(); contentPane.getChildren().setAll(savingsView); }
     private void showAchievements() { setActive(achievementsBtn); achievementsView.refresh(); contentPane.getChildren().setAll(achievementsView); }
+    private void showAnalytics() { setActive(analyticsBtn); analyticsView.refresh(); contentPane.getChildren().setAll(analyticsView); }
     private void showSettings() { setActive(settingsBtn); settingsView.loadProfile(); contentPane.getChildren().setAll(settingsView); }
 }
