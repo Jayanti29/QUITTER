@@ -133,6 +133,42 @@ public class LumiAiService {
         return callWithFallback(prompt, offline);
     }
 
+    public String chatWithLumi(AppUser user, String userMessage, String contextSnapshot) {
+        String lower = userMessage == null ? "" : userMessage.toLowerCase();
+        String offline;
+        if (lower.contains("bored")) {
+            offline = "I'm sensing that you're bored right now! Here's a 15-minute mini mission: make a cup of refreshing lemon water, read 5 pages of a book, or take a short walk, then tell me how you feel.";
+        } else if (lower.contains("anxi") || lower.contains("stress") || lower.contains("overwhelm")) {
+            offline = "I hear you. Let's pause together: how intense is the craving from 1–10 right now, and are you feeling anxious, angry, lonely, or overwhelmed? Try 4 slow breaths while we pick a gentle next activity.";
+        } else if (lower.contains("smoked") || lower.contains("relaps") || lower.contains("slip")) {
+            offline = "You smoked, and that doesn't erase a single day of progress you've already built. Was it boredom, stress, social pressure, or something else? We'll learn from it softly and adjust tomorrow's plan.";
+        } else {
+            offline = String.format(
+                    "I'm right here with you, %s. Based on your goals (%s), try a small grounding break: drink cool water, stretch for 3 minutes, or check Discover Yourself for something fun!",
+                    user.getName(), safe(user.getGoals(), "staying steady"));
+        }
+        if (!user.isAiConsentGranted()) {
+            return offline;
+        }
+        String prompt = String.format(
+                "User %s says: \"%s\"\n\nConsented context:\n%s\n\nRespond warmly in 2-4 sentences. Never diagnose mental health conditions.",
+                user.getName(), userMessage, contextSnapshot);
+        return callWithFallback(prompt, offline);
+    }
+
+    public String generateWeeklyInsightNarrative(AppUser user, String statsSummary) {
+        String offline = String.format(
+                "Weekly Reflection for %s: You are building awareness around your routines and triggers. "
+                        + "Keep celebrating smoke-free moments, schedule 5-minute walks right after meals, and use Urge Surfing whenever a wave hits.",
+                user.getName());
+        if (!user.isAiConsentGranted()) {
+            return offline;
+        }
+        String prompt = "Summarize this weekly progress warmly in 3-4 sentences and suggest one gentle focus for next week (no medical diagnoses):\n"
+                + statsSummary;
+        return callWithFallback(prompt, offline);
+    }
+
     private String callWithFallback(String userPrompt, String offlineFallback) {
         if (!groqApiKey.isEmpty()) {
             String groqReply = tryGroq(userPrompt);

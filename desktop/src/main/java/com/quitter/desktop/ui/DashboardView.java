@@ -45,6 +45,7 @@ public class DashboardView extends ScrollPane {
     private final Label smokedVal = new Label("0");
     private final Label savedVal = new Label("₹0");
     private final Label avoidedVal = new Label("0");
+    private final Label cravingsResistedVal = new Label("0");
     private final Label streakVal = new Label("0d");
     private final Label longestStreakSub = new Label("Longest: 0d");
 
@@ -126,6 +127,7 @@ public class DashboardView extends ScrollPane {
                 statCard("Smoked today", smokedVal, new Label("Baseline tracked")),
                 statCard("Saved today", savedVal, new Label("Estimated vs. baseline")),
                 statCard("Cigarettes avoided", avoidedVal, new Label("Today's reduction")),
+                statCard("Cravings resisted", cravingsResistedVal, new Label("Emergency sessions")),
                 statCard("Current streak", streakVal, longestStreakSub)
         );
 
@@ -254,6 +256,7 @@ public class DashboardView extends ScrollPane {
         smokedVal.setText(String.valueOf(d.smokedToday()));
         savedVal.setText(d.currencySymbol() + String.format("%.0f", d.savedToday()));
         avoidedVal.setText(String.valueOf(d.avoidedToday()));
+        cravingsResistedVal.setText(String.valueOf(d.totalCravingsResisted()));
         streakVal.setText(d.currentSmokeFreeStreak() + "d 🌸");
         longestStreakSub.setText("Longest preserved: " + d.longestSmokeFreeStreak() + "d");
 

@@ -2,6 +2,7 @@ package com.quitter.api.smoking;
 
 import com.quitter.api.ai.LumiAiService;
 import com.quitter.api.common.ResourceNotFoundException;
+import com.quitter.api.craving.CravingLogRepository;
 import com.quitter.api.user.AppUser;
 import com.quitter.api.user.AppUserRepository;
 import com.quitter.api.user.CurrentUserService;
@@ -26,6 +27,7 @@ public class SmokingController {
     private final SmokingBaselineRepository baselineRepository;
     private final SmokingLogRepository logRepository;
     private final SmokingCalculationService calculationService;
+    private final CravingLogRepository cravingRepository;
     private final LumiAiService lumiAiService;
 
     public SmokingController(
@@ -34,12 +36,14 @@ public class SmokingController {
             SmokingBaselineRepository baselineRepository,
             SmokingLogRepository logRepository,
             SmokingCalculationService calculationService,
+            CravingLogRepository cravingRepository,
             LumiAiService lumiAiService) {
         this.currentUserService = currentUserService;
         this.userRepository = userRepository;
         this.baselineRepository = baselineRepository;
         this.logRepository = logRepository;
         this.calculationService = calculationService;
+        this.cravingRepository = cravingRepository;
         this.lumiAiService = lumiAiService;
     }
 
@@ -210,6 +214,7 @@ public class SmokingController {
                 stats.totalSmokeFreeDays(),
                 stats.totalCigarettesAvoided(),
                 stats.totalEstimatedMoneySaved(),
+                cravingRepository.countByUserAndCravingPassedTrue(user),
                 stats.weeklyCigarettes(),
                 stats.monthlyCigarettes(),
                 "Estimated from your baseline average consumption",

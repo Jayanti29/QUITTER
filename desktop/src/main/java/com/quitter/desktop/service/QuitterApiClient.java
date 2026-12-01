@@ -95,6 +95,16 @@ public class QuitterApiClient {
         return sendGet("/api/savings/calculator?dailyCigarettes=" + dailyCigs + "&pricePerCigarette=" + price, ExpenseCalculationResponse.class, true);
     }
 
+    // Phase 3 endpoints
+    public CravingResponse startCravingSession(StartCravingRequest req) { return sendJson("POST", "/api/cravings", req, CravingResponse.class, true); }
+    public CravingResponse completeCravingSession(Long id, CompleteCravingRequest req) { return sendJson("PUT", "/api/cravings/" + id + "/complete", req, CravingResponse.class, true); }
+    public List<ChatMessageDto> getLumiChatHistory() { return sendGetList("/api/lumi/chat", new TypeReference<>() {}); }
+    public ChatMessageDto sendLumiChat(String message) { return sendJson("POST", "/api/lumi/chat", new ChatRequest(message), ChatMessageDto.class, true); }
+    public TriggerAnalysisBundle getTriggerAnalysis() { return sendGet("/api/lumi/triggers", TriggerAnalysisBundle.class, true); }
+    public WeeklyAiReportResponse getWeeklyAiReport() { return sendGet("/api/lumi/weekly-report", WeeklyAiReportResponse.class, true); }
+    public DailyDiscoverBundle getDailyDiscover(int maxMinutes) { return sendGet("/api/discover/daily?maxMinutes=" + maxMinutes, DailyDiscoverBundle.class, true); }
+    public ActivityRecommendation surpriseMe(int maxMinutes) { return sendGet("/api/discover/surprise?maxMinutes=" + maxMinutes, ActivityRecommendation.class, true); }
+
     private <T> T sendGet(String path, Class<T> responseType, boolean auth) {
         try {
             HttpRequest.Builder builder = HttpRequest.newBuilder().uri(URI.create(baseUrl + path)).timeout(Duration.ofSeconds(12)).GET();

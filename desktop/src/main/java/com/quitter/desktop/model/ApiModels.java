@@ -78,6 +78,7 @@ public final class ApiModels {
             int smokedToday, int avoidedToday, double savedToday, double todayReductionPercent,
             String todayStatus, int currentSmokeFreeStreak, int longestSmokeFreeStreak,
             int totalSmokeFreeDays, int totalCigarettesAvoided, double totalEstimatedMoneySaved,
+            long totalCravingsResisted,
             int weeklyCigarettes, int monthlyCigarettes, String savingsEstimateLabel,
             List<DailySummary> recentDays
     ) {}
@@ -132,5 +133,47 @@ public final class ApiModels {
     public record ExpenseCalculationResponse(
             int dailyCigarettes, double pricePerCigarette, double dailyCost,
             double weeklyCost, double monthlyCost, double yearlyCost
+    ) {}
+
+    // Phase 3 models
+    public record StartCravingRequest(
+            int initialIntensity, String triggerType, String contextNotes,
+            int timerDurationSeconds, String groundingUsed, int roundNumber
+    ) {}
+
+    public record CompleteCravingRequest(
+            int postTimerIntensity, boolean cravingPassed, String replacementActivity, String contextNotes
+    ) {}
+
+    public record CravingResponse(
+            Long id, int initialIntensity, Integer postTimerIntensity, String triggerType,
+            String contextNotes, int timerDurationSeconds, String groundingUsed,
+            String replacementActivity, boolean cravingPassed, int roundNumber,
+            Instant occurredAt, String recommendedNextStep
+    ) {}
+
+    public record ChatRequest(String message) {}
+    public record ChatMessageDto(Long id, String role, String content, Instant createdAt) {}
+
+    public record TriggerInsightDto(String triggerName, long occurrences, String detectedPattern, String evidenceExplanation, String suggestedResponse) {}
+    public record TimetableInterventionDto(String timeSlot, String riskyActivity, String suggestedRoutine) {}
+    public record SocialRefusalScript(String scenario, String script) {}
+    public record TriggerAnalysisBundle(String disclaimer, List<TriggerInsightDto> insights, List<TimetableInterventionDto> timetableInterventions, List<SocialRefusalScript> socialScripts) {}
+
+    public record WeeklyAiReportResponse(
+            LocalDate weekStart, LocalDate weekEnd, int weeklyCigarettes, int totalSmokeFreeDays,
+            double estimatedMoneySaved, long cravingsResisted, List<String> commonEmotionalThemes,
+            List<TriggerInsightDto> topTriggers, String narrativeSummary, String nextWeekGentlePlan, String disclaimer
+    ) {}
+
+    public record ActivityRecommendation(
+            String category, String title, String description, int timeMinutes,
+            String approximateCost, String difficulty, String whyRecommended, String externalResourceUrl
+    ) {}
+
+    public record DailyDiscoverBundle(
+            ActivityRecommendation newHobby, ActivityRecommendation bookRecommendation,
+            ActivityRecommendation physicalActivity, ActivityRecommendation creativeChallenge,
+            ActivityRecommendation learningChallenge, ActivityRecommendation socialOrOutdoor
     ) {}
 }
