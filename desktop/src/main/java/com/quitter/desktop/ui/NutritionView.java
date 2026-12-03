@@ -47,7 +47,7 @@ public class NutritionView extends ScrollPane {
         wTitle.getStyleClass().add("card-title");
         waterBar.setMaxWidth(Double.MAX_VALUE);
 
-        HBox quickDrinks = new HBox(10);
+        FlowPane quickDrinks = new FlowPane(10, 8);
         for (String drink : java.util.List.of("Plain Water", "Lemon Mint Water", "Cucumber Water", "Watermelon Drink")) {
             Button btn = new Button("+1 Glass " + drink);
             btn.getStyleClass().add("secondary-btn");

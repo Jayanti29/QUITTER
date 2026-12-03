@@ -69,15 +69,23 @@ public class TimetableView extends ScrollPane {
         GridPane grid = new GridPane();
         grid.setHgap(10);
         grid.setVgap(8);
+        ColumnConstraints lc1 = new ColumnConstraints(105);
+        ColumnConstraints vc1 = new ColumnConstraints(160, 220, Double.MAX_VALUE);
+        vc1.setHgrow(Priority.ALWAYS);
+        ColumnConstraints lc2 = new ColumnConstraints(100);
+        ColumnConstraints vc2 = new ColumnConstraints(150, 180, Double.MAX_VALUE);
+        vc2.setHgrow(Priority.ALWAYS);
+        grid.getColumnConstraints().addAll(lc1, vc1, lc2, vc2);
         grid.addRow(0, new Label("Activity:"), titleField, new Label("Category:"), categoryBox);
         grid.addRow(1, new Label("Start (HH:mm):"), startField, new Label("End (HH:mm):"), endField);
-        grid.addRow(2, new Label("Notes:"), notesField);
+        grid.add(new Label("Notes:"), 0, 2);
+        grid.add(notesField, 1, 2, 3, 1);
 
         Button addBtn = new Button("Add to Timetable");
         addBtn.getStyleClass().add("primary-btn");
         addBtn.setOnAction(e -> addEvent());
 
-        addCard.getChildren().addAll(addTitle, grid, new HBox(10, addBtn, seedBtn), statusLabel);
+        addCard.getChildren().addAll(addTitle, grid, new FlowPane(10, 8, addBtn, seedBtn), statusLabel);
 
         // Schedule list
         VBox scheduleCard = new VBox(10);
@@ -128,7 +136,7 @@ public class TimetableView extends ScrollPane {
         for (TimetableEventResponse ev : events) {
             HBox row = new HBox(12);
             row.setAlignment(Pos.CENTER_LEFT);
-            row.setStyle("-fx-background-color: rgba(246, 220, 235, 0.4); -fx-background-radius: 14; -fx-padding: 12;");
+            row.getStyleClass().add("list-item-card-pink");
 
             Label timeLbl = new Label(ev.startTime() + " – " + ev.endTime());
             timeLbl.setStyle("-fx-font-weight: bold; -fx-min-width: 115;");
@@ -192,7 +200,7 @@ public class TimetableView extends ScrollPane {
         for (HabitResponse h : habits) {
             HBox row = new HBox(10);
             row.setAlignment(Pos.CENTER_LEFT);
-            row.setStyle("-fx-background-color: rgba(255,255,255,0.65); -fx-background-radius: 12; -fx-padding: 10;");
+            row.getStyleClass().add("list-item-card");
             Label lbl = new Label(h.title() + " · Streak: " + h.currentStreak() + "d");
             Region sp = new Region();
             HBox.setHgrow(sp, Priority.ALWAYS);

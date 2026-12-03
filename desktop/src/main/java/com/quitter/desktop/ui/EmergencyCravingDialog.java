@@ -199,9 +199,9 @@ public final class EmergencyCravingDialog {
         form.addRow(3, new Label("SOS trusted contact:"), trustedContactField);
         form.addRow(4, new Label("Re-rate urge after timer (1–10):"), postSlider);
 
-        HBox actionRow = new HBox(10, startTimerBtn, passedBtn, repeatBtn);
+        FlowPane actionRow = new FlowPane(10, 8, startTimerBtn, passedBtn, repeatBtn);
         actionRow.setAlignment(Pos.CENTER);
-        HBox supportRow = new HBox(10, talkLumiBtn, quitlineBtn);
+        FlowPane supportRow = new FlowPane(10, 8, talkLumiBtn, quitlineBtn);
         supportRow.setAlignment(Pos.CENTER);
 
         root.getChildren().addAll(title, sub, form, timerCard, actionRow, supportRow);

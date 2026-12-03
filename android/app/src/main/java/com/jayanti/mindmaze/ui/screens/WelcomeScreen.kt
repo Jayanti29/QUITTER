@@ -2,22 +2,26 @@ package com.jayanti.mindmaze.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.jayanti.mindmaze.ui.theme.Cream
-import com.jayanti.mindmaze.ui.theme.Lavender
-import com.jayanti.mindmaze.ui.theme.PastelPink
+import com.jayanti.mindmaze.ui.theme.*
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WelcomeScreen(
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
     onGetStarted: () -> Unit,
     onSignIn: (email: String, password: String) -> Unit,
     onOpenSupport: () -> Unit,
@@ -27,11 +31,20 @@ fun WelcomeScreen(
     var showSignIn by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    val isDark = LocalQuitterDarkTheme.current
+
+    val gradientColors = if (isDark) {
+        listOf(DarkBg, Color(0xFF2D2138), Color(0xFF231D34))
+    } else {
+        listOf(Cream, PastelPink, Lavender)
+    }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Cream, PastelPink, Lavender)))
+            .background(Brush.verticalGradient(gradientColors))
+            .systemBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -47,10 +60,11 @@ fun WelcomeScreen(
                 Text(
                     text = "quitter",
                     style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Ready to bloom again?",
+                    text = "Ready to bloom again? 🌷",
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold
@@ -58,10 +72,14 @@ fun WelcomeScreen(
                 Text(
                     text = "You don't have to change your whole life today. Just take the first step.",
                     textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Button(
                         onClick = onGetStarted,
                         shape = RoundedCornerShape(50)
@@ -112,6 +130,19 @@ fun WelcomeScreen(
 
                 TextButton(onClick = onOpenSupport) {
                     Text("Get Professional Help (India Quitline: 1800-11-2356)")
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ThemeMode.entries.forEach { mode ->
+                        FilterChip(
+                            selected = themeMode == mode,
+                            onClick = { onThemeModeChange(mode) },
+                            label = { Text(mode.label) }
+                        )
+                    }
                 }
             }
         }

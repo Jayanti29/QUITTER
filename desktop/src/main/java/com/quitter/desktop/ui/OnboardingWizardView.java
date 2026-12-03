@@ -84,12 +84,12 @@ public class OnboardingWizardView extends StackPane {
         card.setMaxWidth(680);
         card.setPadding(new Insets(28));
 
-        stepBadge.setStyle("-fx-background-color: #E9E1F8; -fx-text-fill: #51465B; -fx-padding: 5 12 5 12; -fx-background-radius: 999; -fx-font-weight: bold; -fx-font-size: 11px;");
+        stepBadge.getStyleClass().add("pill-badge-lavender");
         progressBar.setMaxWidth(Double.MAX_VALUE);
         progressBar.setPrefHeight(8);
 
         errorLabel.setWrapText(true);
-        errorLabel.setStyle("-fx-text-fill: #9B3B6B; -fx-font-size: 12px;");
+        errorLabel.getStyleClass().add("error-label");
 
         backBtn.getStyleClass().add("secondary-btn");
         nextBtn.getStyleClass().add("primary-btn");

@@ -52,7 +52,7 @@ public class LumiChatView extends ScrollPane {
         sendBtn.getStyleClass().add("primary-btn");
         sendBtn.setOnAction(e -> sendMessage());
 
-        HBox quickPrompts = new HBox(8);
+        FlowPane quickPrompts = new FlowPane(8, 8);
         for (String q : List.of("I'm feeling bored", "I'm anxious right now", "I slipped and smoked")) {
             Button qb = new Button(q);
             qb.getStyleClass().add("secondary-btn");
@@ -114,9 +114,7 @@ public class LumiChatView extends ScrollPane {
             boolean isUser = "USER".equalsIgnoreCase(m.role());
             Label bubble = new Label((isUser ? "You: " : "Lumi: ") + m.content());
             bubble.setWrapText(true);
-            bubble.setStyle(isUser
-                    ? "-fx-background-color: #F6DCEB; -fx-background-radius: 14; -fx-padding: 10;"
-                    : "-fx-background-color: #E9E1F8; -fx-background-radius: 14; -fx-padding: 10;");
+            bubble.getStyleClass().add(isUser ? "chat-bubble-user" : "chat-bubble-lumi");
             HBox row = new HBox(bubble);
             row.setAlignment(isUser ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
             messagesBox.getChildren().add(row);

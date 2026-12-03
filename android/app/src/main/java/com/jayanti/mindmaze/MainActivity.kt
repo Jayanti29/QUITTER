@@ -1,28 +1,46 @@
 package com.jayanti.mindmaze
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import com.jayanti.mindmaze.data.*
 import com.jayanti.mindmaze.ui.screens.DashboardAndTrackerScreen
 import com.jayanti.mindmaze.ui.screens.OnboardingScreen
 import com.jayanti.mindmaze.ui.screens.WelcomeScreen
 import com.jayanti.mindmaze.ui.theme.QuitterTheme
+import com.jayanti.mindmaze.ui.theme.ThemeMode
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val repository = QuitterRepository()
+        val prefs = getSharedPreferences("quitter_prefs", Context.MODE_PRIVATE)
+        val initialTheme = runCatching {
+            ThemeMode.valueOf(prefs.getString("theme_mode", ThemeMode.SYSTEM.name) ?: ThemeMode.SYSTEM.name)
+        }.getOrDefault(ThemeMode.SYSTEM)
 
         setContent {
-            QuitterTheme {
-                Surface {
+            var themeMode by remember { mutableStateOf(initialTheme) }
+            val updateTheme: (ThemeMode) -> Unit = { mode ->
+                themeMode = mode
+                prefs.edit().putString("theme_mode", mode.name).apply()
+            }
+
+            QuitterTheme(themeMode = themeMode) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
+                ) {
                     val scope = rememberCoroutineScope()
                     var screen by remember { mutableStateOf(if (repository.currentUid() != null) "dashboard" else "welcome") }
                     var profile by remember { mutableStateOf(UserProfile()) }
@@ -46,6 +64,8 @@ class MainActivity : ComponentActivity() {
 
                     when (screen) {
                         "welcome" -> WelcomeScreen(
+                            themeMode = themeMode,
+                            onThemeModeChange = updateTheme,
                             onGetStarted = {
                                 error = null
                                 screen = "onboarding"
@@ -96,6 +116,8 @@ class MainActivity : ComponentActivity() {
                             logs = logs,
                             cravings = cravings,
                             supportiveBanner = banner,
+                            themeMode = themeMode,
+                            onThemeModeChange = updateTheme,
                             onSaveLog = { item ->
                                 val uid = repository.currentUid() ?: return@DashboardAndTrackerScreen
                                 scope.launch {

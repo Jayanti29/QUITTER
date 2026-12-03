@@ -34,7 +34,7 @@ public class ProgressRing extends StackPane {
 
         Circle track = new Circle(radius);
         track.setFill(Color.TRANSPARENT);
-        track.setStroke(Color.web("#E9E1F8"));
+        track.getStyleClass().add("progress-ring-track");
         track.setStrokeWidth(12);
 
         progressArc.setRadiusX(radius);
@@ -47,8 +47,8 @@ public class ProgressRing extends StackPane {
         progressArc.setStrokeLineCap(StrokeLineCap.ROUND);
         progressArc.lengthProperty().bind(progress.multiply(-360.0));
 
-        centerTitle.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
-        centerSub.setStyle("-fx-font-size: 12px; -fx-opacity: 0.8;");
+        centerTitle.getStyleClass().add("progress-ring-title");
+        centerSub.getStyleClass().add("progress-ring-sub");
         VBox centerBox = new VBox(2, centerTitle, centerSub);
         centerBox.setAlignment(Pos.CENTER);
 

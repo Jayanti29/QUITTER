@@ -1,15 +1,18 @@
 package com.quitter.desktop.ui;
 
 import com.quitter.desktop.service.QuitterApiClient;
+import com.quitter.desktop.ui.QuitterTheme.ThemeMode;
+import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.*;
 
 import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Complete 12-item Sidebar Application Shell (Phases 1–5).
+ * Complete 12-item Sidebar Application Shell with scrollable menu & adaptive theme switcher.
  */
 public class MainShellView extends BorderPane {
 
@@ -44,13 +47,13 @@ public class MainShellView extends BorderPane {
     public MainShellView(
             QuitterApiClient apiClient,
             String userName,
-            boolean darkMode,
-            Consumer<Boolean> onDarkModeChanged,
+            Consumer<ThemeMode> onThemeModeChanged,
             Runnable onSignedOut) {
 
-        VBox sidebar = new VBox(4);
+        VBox sidebar = new VBox(8);
         sidebar.getStyleClass().add("sidebar");
-        sidebar.setPrefWidth(245);
+        sidebar.setPrefWidth(248);
+        sidebar.setMinWidth(225);
 
         Label brand = new Label("quitter 🌸");
         brand.getStyleClass().add("brand-title");
@@ -61,27 +64,46 @@ public class MainShellView extends BorderPane {
         emergencyBtn.getStyleClass().add("primary-btn");
         emergencyBtn.setMaxWidth(Double.MAX_VALUE);
 
+        VBox navList = new VBox(3,
+                homeBtn, trackerBtn, lumiBtn, timetableBtn, journalBtn,
+                discoverBtn, fitnessBtn, nutritionBtn, savingsBtn, achievementsBtn, analyticsBtn, settingsBtn
+        );
+        navList.setPadding(new Insets(2, 2, 2, 0));
+
+        ScrollPane navScroll = new ScrollPane(navList);
+        navScroll.getStyleClass().add("sidebar-scroll");
+        navScroll.setFitToWidth(true);
+        navScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        navScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        VBox.setVgrow(navScroll, Priority.ALWAYS);
+
+        Label themeLbl = new Label("Theme");
+        themeLbl.getStyleClass().add("muted-label");
+        themeLbl.setStyle("-fx-font-size: 11px; -fx-font-weight: bold;");
+        ThemeSwitcherControl themeSwitcher = new ThemeSwitcherControl(onThemeModeChanged);
+
         Button helpBtn = new Button("💛  Get Professional Help");
         helpBtn.getStyleClass().add("secondary-btn");
         helpBtn.setMaxWidth(Double.MAX_VALUE);
-        helpBtn.setOnAction(e -> SupportHelpDialog.show(apiClient, darkMode));
+        helpBtn.setOnAction(e -> SupportHelpDialog.show(apiClient, QuitterTheme.isEffectiveDark()));
 
-        Region spacer = new Region();
-        VBox.setVgrow(spacer, Priority.ALWAYS);
+        VBox footerBox = new VBox(8, themeLbl, themeSwitcher, helpBtn);
 
         sidebar.getChildren().addAll(
                 brand, subtitle,
-                new Region() {{ setPrefHeight(4); }},
                 emergencyBtn,
-                new Region() {{ setPrefHeight(6); }},
-                homeBtn, trackerBtn, lumiBtn, timetableBtn, journalBtn,
-                discoverBtn, fitnessBtn, nutritionBtn, savingsBtn, achievementsBtn, analyticsBtn, settingsBtn,
-                spacer, helpBtn
+                navScroll,
+                footerBox
         );
 
-        dashboardView = new DashboardView(apiClient, this::showTracker, this::showTimetable, () -> SupportHelpDialog.show(apiClient, darkMode));
+        dashboardView = new DashboardView(
+                apiClient,
+                this::showTrackerAddCigarette,
+                this::showTimetable,
+                () -> SupportHelpDialog.show(apiClient, QuitterTheme.isEffectiveDark())
+        );
         emergencyBtn.setOnAction(e -> EmergencyCravingDialog.show(
-                apiClient, darkMode, this::showLumi, () -> dashboardView.refresh()));
+                apiClient, QuitterTheme.isEffectiveDark(), this::showLumi, () -> dashboardView.refresh()));
         lumiView = new LumiChatView(apiClient);
         timetableView = new TimetableView(apiClient);
         journalView = new JournalView(apiClient);
@@ -97,7 +119,7 @@ public class MainShellView extends BorderPane {
             achievementsView.refresh();
             analyticsView.refresh();
         });
-        settingsView = new ProfileSettingsView(apiClient, onDarkModeChanged, onSignedOut);
+        settingsView = new ProfileSettingsView(apiClient, onThemeModeChanged, onSignedOut);
 
         homeBtn.setOnAction(e -> showHome());
         trackerBtn.setOnAction(e -> showTracker());
@@ -121,6 +143,7 @@ public class MainShellView extends BorderPane {
         Button btn = new Button(text);
         btn.getStyleClass().add("nav-btn");
         btn.setMaxWidth(Double.MAX_VALUE);
+        btn.setMinHeight(34);
         return btn;
     }
 
@@ -135,6 +158,7 @@ public class MainShellView extends BorderPane {
 
     private void showHome() { setActive(homeBtn); dashboardView.refresh(); contentPane.getChildren().setAll(dashboardView); }
     private void showTracker() { setActive(trackerBtn); trackerView.refresh(); contentPane.getChildren().setAll(trackerView); }
+    private void showTrackerAddCigarette() { setActive(trackerBtn); trackerView.openForAddCigarette(); contentPane.getChildren().setAll(trackerView); }
     private void showLumi() { setActive(lumiBtn); lumiView.refresh(); contentPane.getChildren().setAll(lumiView); }
     private void showTimetable() { setActive(timetableBtn); timetableView.refresh(); contentPane.getChildren().setAll(timetableView); }
     private void showJournal() { setActive(journalBtn); journalView.refresh(); contentPane.getChildren().setAll(journalView); }

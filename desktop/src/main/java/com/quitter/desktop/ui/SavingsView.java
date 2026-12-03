@@ -45,8 +45,9 @@ public class SavingsView extends ScrollPane {
         Label title = new Label("My Savings & Reward Shop");
         title.getStyleClass().add("section-title");
         balanceNoteLbl.getStyleClass().add("muted-label");
+        balanceNoteLbl.setWrapText(true);
 
-        HBox cardsRow = new HBox(12,
+        FlowPane cardsRow = new FlowPane(12, 12,
                 metricCard("Today", dailyLbl),
                 metricCard("This Week", weeklyLbl),
                 metricCard("This Month", monthlyLbl),
@@ -61,12 +62,15 @@ public class SavingsView extends ScrollPane {
         Button calcBtn = new Button("Calculate Cost");
         calcBtn.getStyleClass().add("secondary-btn");
         calcBtn.setOnAction(e -> runCalculator());
-        HBox calcRow = new HBox(10,
+        calcCigsField.setPrefWidth(80);
+        calcPriceField.setPrefWidth(80);
+        FlowPane calcRow = new FlowPane(10, 8,
                 new Label("Cigs/day:"), calcCigsField,
                 new Label("Price/cig (₹):"), calcPriceField,
                 calcBtn);
         calcRow.setAlignment(Pos.CENTER_LEFT);
         calcResultLbl.getStyleClass().add("muted-label");
+        calcResultLbl.setWrapText(true);
         calcCard.getChildren().addAll(cTitle, calcRow, calcResultLbl);
 
         // Reward Shop / Goals
@@ -75,14 +79,16 @@ public class SavingsView extends ScrollPane {
         Label gTitle = new Label("Personal Savings Goals & Rewards");
         gTitle.getStyleClass().add("card-title");
         goalTitleField.setPromptText("Reward title (e.g. Skincare set, Books, Coffee treat)");
+        goalTitleField.setPrefWidth(230);
         goalAmountField.setPromptText("Target ₹");
+        goalAmountField.setPrefWidth(110);
         goalDescField.setPromptText("Why this reward excites you");
+        goalDescField.setPrefWidth(220);
         Button addGoalBtn = new Button("Add Goal");
         addGoalBtn.getStyleClass().add("primary-btn");
         addGoalBtn.setOnAction(e -> addGoal());
-        HBox gRow = new HBox(10, goalTitleField, goalAmountField, goalDescField, addGoalBtn);
-        HBox.setHgrow(goalTitleField, Priority.ALWAYS);
-        HBox.setHgrow(goalDescField, Priority.ALWAYS);
+        FlowPane gRow = new FlowPane(10, 8, goalTitleField, goalAmountField, goalDescField, addGoalBtn);
+        gRow.setAlignment(Pos.CENTER_LEFT);
 
         goalForm.getChildren().addAll(gTitle, gRow, statusLabel, goalsBox);
 
@@ -92,7 +98,8 @@ public class SavingsView extends ScrollPane {
     private VBox metricCard(String label, Label valueLabel) {
         VBox card = new VBox(4);
         card.getStyleClass().add("card");
-        HBox.setHgrow(card, Priority.ALWAYS);
+        card.setPrefWidth(190);
+        card.setMinWidth(160);
         Label t = new Label(label);
         t.getStyleClass().add("stat-label");
         valueLabel.getStyleClass().add("stat-value");
@@ -131,7 +138,7 @@ public class SavingsView extends ScrollPane {
         }
         for (GoalResponse g : s.goals()) {
             VBox card = new VBox(6);
-            card.setStyle("-fx-background-color: rgba(246, 220, 235, 0.45); -fx-background-radius: 14; -fx-padding: 12;");
+            card.getStyleClass().add("list-item-card-pink");
 
             Label name = new Label(String.format("%s · Target %s%.0f (%.0f%%)", g.title(), s.currencySymbol(), g.targetAmount(), g.progressPercent()));
             name.setStyle("-fx-font-weight: bold;");

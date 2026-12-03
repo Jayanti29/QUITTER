@@ -52,7 +52,7 @@ public class DiscoverView extends ScrollPane {
         surpriseBtn.getStyleClass().add("primary-btn");
         surpriseBtn.setOnAction(e -> triggerSurprise());
 
-        HBox controls = new HBox(12, new Label("Available time (mins):"), timeBox, surpriseBtn);
+        FlowPane controls = new FlowPane(12, 8, new Label("Available time (mins):"), timeBox, surpriseBtn);
         controls.setAlignment(Pos.CENTER_LEFT);
 
         surpriseBox.getStyleClass().add("card-pink");
@@ -101,7 +101,7 @@ public class DiscoverView extends ScrollPane {
         booksListBox.getChildren().clear();
         for (BookItem b : books) {
             VBox card = new VBox(6);
-            card.setStyle("-fx-background-color: rgba(255,255,255,0.8); -fx-background-radius: 14; -fx-padding: 12;");
+            card.getStyleClass().add("list-item-card");
             Label t = new Label(b.title() + " — " + b.author() + " [" + b.category() + "]");
             t.setStyle("-fx-font-weight: bold;");
             Label desc = new Label(b.description());

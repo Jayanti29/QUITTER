@@ -124,7 +124,7 @@ public class JournalView extends ScrollPane {
         }
         for (JournalResponse e : entries) {
             VBox item = new VBox(4);
-            item.setStyle("-fx-background-color: rgba(255,255,255,0.75); -fx-background-radius: 14; -fx-padding: 12;");
+            item.getStyleClass().add("list-item-card");
 
             String header = String.format("%s · Mood: %s · Anxiety: %d/10%s",
                     e.entryDate(), e.mood(), e.anxietyLevel(), e.excludeFromAi() ? " 🔒 (AI Excluded)" : "");

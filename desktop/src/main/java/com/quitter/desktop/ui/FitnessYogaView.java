@@ -67,6 +67,13 @@ public class FitnessYogaView extends ScrollPane {
         GridPane grid = new GridPane();
         grid.setHgap(12);
         grid.setVgap(8);
+        ColumnConstraints lc1 = new ColumnConstraints(145);
+        ColumnConstraints vc1 = new ColumnConstraints(160, 220, Double.MAX_VALUE);
+        vc1.setHgrow(Priority.ALWAYS);
+        ColumnConstraints lc2 = new ColumnConstraints(120);
+        ColumnConstraints vc2 = new ColumnConstraints(150, 200, Double.MAX_VALUE);
+        vc2.setHgrow(Priority.ALWAYS);
+        grid.getColumnConstraints().addAll(lc1, vc1, lc2, vc2);
         grid.addRow(0, new Label("Session title:"), titleField, new Label("Category:"), catBox);
         grid.addRow(1, new Label("Level:"), logLevelBox, new Label("Duration (min):"), durationField);
         grid.addRow(2, new Label("Steps (optional):"), stepsField, new Label("Energy (1–10):"), energySlider);
@@ -80,7 +87,7 @@ public class FitnessYogaView extends ScrollPane {
 
         Label catTitle = new Label("Guided Routines by Level");
         catTitle.getStyleClass().add("card-title");
-        HBox filterRow = new HBox(10, catTitle, new Label("Filter:"), levelFilter);
+        FlowPane filterRow = new FlowPane(10, 8, catTitle, new Label("Filter:"), levelFilter);
         filterRow.setAlignment(Pos.CENTER_LEFT);
 
         VBox histCard = new VBox(8);

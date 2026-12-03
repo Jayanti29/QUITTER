@@ -2,30 +2,28 @@ package com.quitter.desktop.ui;
 
 import com.quitter.desktop.model.ApiModels.*;
 import com.quitter.desktop.service.QuitterApiClient;
+import com.quitter.desktop.ui.QuitterTheme.ThemeMode;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.control.*;
-import javafx.scene.layout.GridPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.*;
 import javafx.stage.FileChooser;
 
-import java.awt.Desktop;
 import java.io.File;
-import java.net.URI;
 import java.nio.file.Files;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Complete Settings, Profile Editor, Notifications & Quiet Hours, Google Calendar Sync,
- * Private Mode PIN, Local-Only Mode, Data Export, and Account Deletion.
+ * Complete Settings, Profile Editor, Adaptive Theme Mode (System/Light/Dark),
+ * Notifications & Quiet Hours, Google Calendar Sync, Private Mode PIN, Data Export, and Account Deletion.
  */
 public class ProfileSettingsView extends ScrollPane {
 
     private final QuitterApiClient apiClient;
-    private final Consumer<Boolean> onDarkModeChanged;
+    private final Consumer<ThemeMode> onThemeModeChanged;
     private final Runnable onSignedOut;
 
     private final VBox rootBox = new VBox(16);
@@ -38,7 +36,7 @@ public class ProfileSettingsView extends ScrollPane {
     private final TextField interestsField = new TextField();
     private final TextField goalsField = new TextField();
     private final CheckBox aiConsentCheck = new CheckBox("Enable Lumi AI personalization");
-    private final CheckBox darkModeCheck = new CheckBox("Enable Dark Mode");
+    private final ThemeSwitcherControl themeSwitcher;
     private final Label aiSummaryLabel = new Label();
     private final Label statusLabel = new Label();
 
@@ -62,21 +60,22 @@ public class ProfileSettingsView extends ScrollPane {
 
     public ProfileSettingsView(
             QuitterApiClient apiClient,
-            Consumer<Boolean> onDarkModeChanged,
+            Consumer<ThemeMode> onThemeModeChanged,
             Runnable onSignedOut) {
         this.apiClient = apiClient;
-        this.onDarkModeChanged = onDarkModeChanged;
+        this.onThemeModeChanged = onThemeModeChanged;
         this.onSignedOut = onSignedOut;
+        this.themeSwitcher = new ThemeSwitcherControl(onThemeModeChanged);
 
         setFitToWidth(true);
-        rootBox.setPadding(new Insets(26));
+        rootBox.setPadding(new Insets(24));
         setContent(rootBox);
         buildLayout();
         loadProfile();
     }
 
     private void buildLayout() {
-        Label title = new Label("Profile, Notifications & Privacy Settings");
+        Label title = new Label("Profile, Appearance & Privacy Settings");
         title.getStyleClass().add("section-title");
 
         VBox aiCard = new VBox(8);
@@ -94,6 +93,11 @@ public class ProfileSettingsView extends ScrollPane {
         GridPane grid = new GridPane();
         grid.setHgap(12);
         grid.setVgap(8);
+        ColumnConstraints c1 = new ColumnConstraints(120);
+        ColumnConstraints c2 = new ColumnConstraints(200, 300, Double.MAX_VALUE);
+        c2.setHgrow(Priority.ALWAYS);
+        grid.getColumnConstraints().addAll(c1, c2);
+
         grid.addRow(0, new Label("Name:"), nameField);
         grid.addRow(1, new Label("Age:"), ageField);
         grid.addRow(2, new Label("Occupation:"), occupationField);
@@ -103,13 +107,16 @@ public class ProfileSettingsView extends ScrollPane {
         grid.addRow(6, new Label("Interests:"), interestsField);
         grid.addRow(7, new Label("Goals:"), goalsField);
 
+        themeSwitcher.setMaxWidth(280);
+        HBox themeRow = new HBox(12, new Label("Appearance theme:"), themeSwitcher);
+        themeRow.setAlignment(Pos.CENTER_LEFT);
+
         Button saveBtn = new Button("Save Profile Changes");
         saveBtn.getStyleClass().add("primary-btn");
         saveBtn.setOnAction(e -> saveProfile());
-        darkModeCheck.setOnAction(e -> onDarkModeChanged.accept(darkModeCheck.isSelected()));
         statusLabel.setWrapText(true);
         statusLabel.getStyleClass().add("muted-label");
-        formCard.getChildren().addAll(grid, aiConsentCheck, darkModeCheck, saveBtn, statusLabel);
+        formCard.getChildren().addAll(grid, aiConsentCheck, themeRow, saveBtn, statusLabel);
 
         // Notifications card
         VBox notifCard = new VBox(10);
@@ -129,10 +136,9 @@ public class ProfileSettingsView extends ScrollPane {
         genSmartBtn.setOnAction(e -> generateSmartReminders());
         notifCard.getChildren().addAll(
                 nTitle,
-                new HBox(12, notifWater, notifJournal, notifExercise),
-                new HBox(12, notifMeditation, notifCraving, notifSleep),
+                new FlowPane(12, 8, notifWater, notifJournal, notifExercise, notifMeditation, notifCraving, notifSleep),
                 qGrid,
-                new HBox(10, saveNotifBtn, genSmartBtn),
+                new FlowPane(10, 8, saveNotifBtn, genSmartBtn),
                 remindersListBox
         );
 
@@ -141,7 +147,10 @@ public class ProfileSettingsView extends ScrollPane {
         privCard.getStyleClass().add("card-pink");
         Label pTitle = new Label("Google Calendar Sync, Security & Data Control");
         pTitle.getStyleClass().add("card-title");
+        calendarStatusLbl.setWrapText(true);
+        calendarStatusLbl.getStyleClass().add("muted-label");
         pinField.setPromptText("Set optional Private Mode PIN (4+ chars)");
+        localOnlyCheck.setWrapText(true);
         Button savePrivBtn = new Button("Save Privacy & PIN");
         savePrivBtn.getStyleClass().add("secondary-btn");
         savePrivBtn.setOnAction(e -> savePrivacy());
@@ -169,16 +178,18 @@ public class ProfileSettingsView extends ScrollPane {
         });
 
         Button deleteAccBtn = new Button("Delete Account Permanently");
-        deleteAccBtn.getStyleClass().add("secondary-btn");
-        deleteAccBtn.setStyle("-fx-text-fill: #9B2C4A; -fx-border-color: #9B2C4A;");
+        deleteAccBtn.getStyleClass().add("danger-btn");
         deleteAccBtn.setOnAction(e -> confirmDeleteAccount());
+
+        privacyStatusLbl.setWrapText(true);
+        privacyStatusLbl.getStyleClass().add("muted-label");
 
         privCard.getChildren().addAll(
                 pTitle, calendarStatusLbl, syncCalBtn,
                 localOnlyCheck, pinField,
-                new HBox(10, savePrivBtn, exportJsonBtn),
+                new FlowPane(10, 8, savePrivBtn, exportJsonBtn),
                 privacyStatusLbl,
-                new HBox(10, signOutBtn, deleteAccBtn)
+                new FlowPane(10, 8, signOutBtn, deleteAccBtn)
         );
 
         rootBox.getChildren().addAll(title, aiCard, formCard, notifCard, privCard);
@@ -202,7 +213,7 @@ public class ProfileSettingsView extends ScrollPane {
                     interestsField.setText(u.interests() != null ? u.interests() : "");
                     goalsField.setText(u.goals() != null ? u.goals() : "");
                     aiConsentCheck.setSelected(u.aiConsentGranted());
-                    darkModeCheck.setSelected(u.darkModeEnabled());
+                    themeSwitcher.syncSelection(QuitterTheme.getMode());
                     aiSummaryLabel.setText(u.aiProfileSummary() != null ? u.aiProfileSummary() : "");
 
                     notifWater.setSelected(np.waterEnabled());
@@ -235,7 +246,7 @@ public class ProfileSettingsView extends ScrollPane {
                         nameField.getText().trim(), age, occupationField.getText().trim(), routineBox.getValue(),
                         "English", null, null, triggersField.getText().trim(), traitsField.getText().trim(),
                         interestsField.getText().trim(), goalsField.getText().trim(),
-                        aiConsentCheck.isSelected(), darkModeCheck.isSelected()));
+                        aiConsentCheck.isSelected(), QuitterTheme.isEffectiveDark()));
                 Platform.runLater(() -> statusLabel.setText("Profile saved to database!"));
             } catch (Exception ex) {
                 Platform.runLater(() -> statusLabel.setText("Error: " + ex.getMessage()));
@@ -268,7 +279,9 @@ public class ProfileSettingsView extends ScrollPane {
                 Platform.runLater(() -> {
                     remindersListBox.getChildren().clear();
                     for (ReminderDto r : list) {
-                        remindersListBox.getChildren().add(new Label("• [" + r.scheduledTime() + "] " + r.message()));
+                        Label lbl = new Label("• [" + r.scheduledTime() + "] " + r.message());
+                        lbl.setWrapText(true);
+                        remindersListBox.getChildren().add(lbl);
                     }
                 });
             } catch (Exception ignored) {}

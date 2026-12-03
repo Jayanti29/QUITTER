@@ -71,7 +71,7 @@ public class AnalyticsView extends ScrollPane {
         icsBtn.getStyleClass().add("secondary-btn");
         icsBtn.setOnAction(e -> exportIcs());
 
-        HBox controls = new HBox(12, new Label("Period (days):"), daysBox, pdfBtn, icsBtn);
+        FlowPane controls = new FlowPane(12, 8, new Label("Period (days):"), daysBox, pdfBtn, icsBtn);
         controls.setAlignment(Pos.CENTER_LEFT);
 
         summaryLbl.getStyleClass().add("card-lavender");

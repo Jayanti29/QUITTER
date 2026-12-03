@@ -4,123 +4,269 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      const saved = localStorage.getItem('quitter_color_scheme');
+      if (saved === 'light' || saved === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch {}
+  </script>
   <title>Quitter · A little better, every single day</title>
   <style>
     :root {
-      --bg-light: linear-gradient(135deg, #FFF8F3 0%, #F6DCEB 52%, #E9E1F8 100%);
-      --bg-dark: linear-gradient(135deg, #231D29 0%, #2E2538 55%, #1F1A24 100%);
-      --card-bg: #FFFFFF;
-      --card-tint: #E9E1F8;
-      --text-main: #51465B;
-      --text-muted: #7B6C88;
-      --accent: #D88FB6;
-      --lavender: #CDBBEF;
-      --success: #A9D7B5;
-      --border: rgba(205, 187, 239, 0.55);
       color-scheme: light dark;
+      --bg-light: linear-gradient(135deg, #FFF8F3 0%, #F6DCEB 52%, #E9E1F8 100%);
+      --bg-dark: linear-gradient(135deg, #1D1724 0%, #2B2138 55%, #1A1520 100%);
+      --page-bg: var(--bg-light);
+      --sidebar-bg: rgba(255, 255, 255, 0.92);
+      --card-bg: #FFFFFF;
+      --card-tint: #F2ECFC;
+      --card-pink: #FCEBF4;
+      --text-main: #51465B;
+      --text-muted: #726280;
+      --accent: #D88FB6;
+      --lavender: #BFA8E8;
+      --success: #A9D7B5;
+      --success-text: #1E3B27;
+      --border: rgba(191, 168, 232, 0.55);
+      --input-bg: #FFF9F5;
       accent-color: #D88FB6;
     }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
+    :root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+
     @media (prefers-color-scheme: dark) {
-      :root {
-        --card-bg: #31273D;
-        --card-tint: #3D314B;
+      :root:not(:has(> head > meta[name="color-scheme"][content="light"])) {
+        --page-bg: var(--bg-dark);
+        --sidebar-bg: #261E31;
+        --card-bg: #2E243B;
+        --card-tint: #392E4D;
+        --card-pink: #40293F;
         --text-main: #F5ECF7;
-        --text-muted: #C7B9D4;
-        --border: #4F3E63;
+        --text-muted: #CFC0DC;
+        --lavender: #745E99;
+        --success: #7BC290;
+        --success-text: #122618;
+        --border: #4E3E63;
+        --input-bg: #231C2D;
       }
     }
+
+    :root:has(> head > meta[name="color-scheme"][content="dark"]) {
+      --page-bg: var(--bg-dark);
+      --sidebar-bg: #261E31;
+      --card-bg: #2E243B;
+      --card-tint: #392E4D;
+      --card-pink: #40293F;
+      --text-main: #F5ECF7;
+      --text-muted: #CFC0DC;
+      --lavender: #745E99;
+      --success: #7BC290;
+      --success-text: #122618;
+      --border: #4E3E63;
+      --input-bg: #231C2D;
+    }
+
     @supports (color: light-dark(white, black)) {
       :root {
-        --card-bg: light-dark(#FFFFFF, #31273D);
-        --card-tint: light-dark(#E9E1F8, #3D314B);
+        --sidebar-bg: light-dark(rgba(255, 255, 255, 0.92), #261E31);
+        --card-bg: light-dark(#FFFFFF, #2E243B);
+        --card-tint: light-dark(#F2ECFC, #392E4D);
+        --card-pink: light-dark(#FCEBF4, #40293F);
         --text-main: light-dark(#51465B, #F5ECF7);
-        --text-muted: light-dark(#7B6C88, #C7B9D4);
-        --border: light-dark(rgba(205, 187, 239, 0.55), #4F3E63);
+        --text-muted: light-dark(#726280, #CFC0DC);
+        --lavender: light-dark(#BFA8E8, #745E99);
+        --success: light-dark(#A9D7B5, #7BC290);
+        --success-text: light-dark(#1E3B27, #122618);
+        --border: light-dark(rgba(191, 168, 232, 0.55), #4E3E63);
+        --input-bg: light-dark(#FFF9F5, #231C2D);
       }
     }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100dvh;
       font-family: "SF Pro Rounded", "Avenir Next", system-ui, -apple-system, sans-serif;
       color: var(--text-main);
-      background: var(--bg-light);
-      padding: 24px;
+      background: var(--page-bg);
     }
-    @media (prefers-color-scheme: dark) {
-      body { background: var(--bg-dark); }
+
+    .hidden { display: none !important; }
+    h1, h2, h3, h4 { margin: 0 0 8px; color: var(--text-main); }
+    p { margin: 0 0 8px; }
+    .muted { color: var(--text-muted); font-size: 0.92rem; }
+    .small { font-size: 0.82rem; }
+
+    .auth-wrap { max-width: 920px; margin: 0 auto; padding: 24px; display: grid; gap: 16px; }
+    .shell { display: grid; grid-template-columns: 260px 1fr; min-height: 100dvh; }
+    .sidebar {
+      background: var(--sidebar-bg);
+      border-right: 1.5px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: sticky;
+      top: 0;
+      height: 100dvh;
+      overflow-y: auto;
     }
-    .wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 18px; }
+    .main-area { padding: 24px; max-width: 1120px; width: 100%; margin: 0 auto; display: grid; gap: 16px; align-content: start; }
+
+    @media (max-width: 860px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; border-right: 0; border-bottom: 1.5px solid var(--border); }
+      .nav-list { display: flex; flex-wrap: wrap; gap: 6px; }
+      .nav-btn { width: auto !important; }
+    }
+
     .card {
       background: var(--card-bg);
       border: 1px solid var(--border);
       border-radius: 22px;
-      padding: 22px;
-      box-shadow: 0 10px 28px rgba(81, 70, 91, 0.08);
+      padding: 20px;
+      box-shadow: 0 10px 26px rgba(35, 29, 41, 0.08);
     }
     .tint { background: var(--card-tint); }
-    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .pink { background: var(--card-pink); }
+
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .between { justify-content: space-between; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
-    h1, h2, h3 { margin: 0 0 8px; }
-    .muted { color: var(--text-muted); font-size: 0.92rem; }
-    .stat-num { font-size: 1.75rem; font-weight: 800; }
+    .grid-wide { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; }
+    .stat-num { font-size: 1.7rem; font-weight: 800; }
+
     button {
       border: 0;
       border-radius: 999px;
-      padding: 10px 18px;
+      padding: 9px 16px;
       font-weight: 700;
       cursor: pointer;
-      font-size: 0.94rem;
+      font-size: 0.9rem;
+      font-family: inherit;
     }
-    .primary { background: linear-gradient(90deg, #D88FB6, #CDBBEF); color: #fff; }
+    .primary { background: linear-gradient(90deg, #D88FB6, #B99FE6); color: #fff; }
     .secondary { background: var(--card-bg); color: var(--text-main); border: 1.5px solid var(--lavender); }
-    .success { background: var(--success); color: #1E3B27; }
-    input, select {
+    .success { background: var(--success); color: var(--success-text); }
+    .danger { background: var(--card-bg); color: #C23B5A; border: 1.5px solid #C23B5A; }
+
+    .nav-list { display: grid; gap: 4px; }
+    .nav-btn {
       width: 100%;
-      padding: 10px 12px;
+      text-align: left;
+      background: transparent;
+      color: var(--text-main);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-weight: 600;
+    }
+    .nav-btn:hover { background: var(--card-pink); }
+    .nav-btn.active { background: linear-gradient(90deg, #F6DCEB, #E9E1F8); color: #51465B; font-weight: 800; }
+
+    .theme-group {
+      display: inline-flex;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--card-tint);
+      border: 1px solid var(--border);
+    }
+    .theme-btn { padding: 5px 10px; font-size: 0.8rem; background: transparent; color: var(--text-muted); }
+    .theme-btn.active { background: var(--card-bg); color: var(--text-main); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12); }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 12px;
       border-radius: 12px;
       border: 1.2px solid var(--lavender);
-      background: transparent;
-      color: inherit;
+      background: var(--input-bg);
+      color: var(--text-main);
       font: inherit;
     }
+    input[type="checkbox"], input[type="radio"] { width: auto; }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1.2px solid var(--lavender);
+      background: var(--input-bg);
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .chip.selected { background: #D88FB6; color: #fff; border-color: #D88FB6; font-weight: 700; }
+
+    .pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .pill-free { background: #DDF3E3; color: #245634; }
+    .pill-reduced { background: #E9E1F8; color: #51465B; }
+    .pill-increased { background: #F6DCEB; color: #7B3E5E; }
+    .pill-nodata { background: #ECE8EE; color: #6B6170; }
+
+    .list-item {
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--card-tint);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .bar-track { height: 10px; border-radius: 999px; background: var(--card-tint); overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #D88FB6, #A9D7B5); }
+
     dialog {
       border: 1px solid var(--border);
       border-radius: 22px;
       background: var(--card-bg);
       color: var(--text-main);
-      max-width: 520px;
+      max-width: 560px;
       width: calc(100% - 32px);
       padding: 24px;
     }
     dialog:modal { overscroll-behavior: contain; }
-    dialog::backdrop {
-      background: rgba(35, 29, 41, 0.45);
-      overflow: hidden;
-      overscroll-behavior: contain;
-    }
-    .hidden { display: none; }
+    dialog::backdrop { background: rgba(25, 19, 32, 0.55); overscroll-behavior: contain; }
   </style>
 </head>
 <body>
-  <main class="wrap">
-    <section id="auth-section" class="card">
-      <h1>quitter 🌸</h1>
-      <p class="muted">Ready to bloom again? You don't have to change your whole life today. Just take the first step.</p>
-      <div class="grid" style="margin-top:14px;">
-        <div class="card tint">
-          <h3>Create Account</h3>
-          <div style="display:grid;gap:8px;">
-            <input id="reg-name" placeholder="Your name (e.g. Jayanti)">
-            <input id="reg-email" type="email" placeholder="Email">
-            <input id="reg-pass" type="password" placeholder="Password (6+ chars)">
-            <input id="reg-cigs" type="number" value="5" min="1" placeholder="Baseline cigs/day">
-            <input id="reg-price" type="number" value="20" min="1" placeholder="Price per cig (₹)">
-            <button type="button" class="primary" onclick="registerUser()">Get Started ♡</button>
-          </div>
+
+  <!-- AUTH & ONBOARDING -->
+  <div id="auth-view" class="auth-wrap">
+    <div class="card row between">
+      <div>
+        <strong style="font-size:1.3rem;">quitter 🌸</strong>
+        <span class="muted" style="margin-left:8px;">Your journey. Your pace. Your comeback.</span>
+      </div>
+      <div class="theme-group" role="group" aria-label="Theme mode">
+        <button type="button" class="theme-btn" data-theme-choice="system" onclick="setTheme('system')">Auto</button>
+        <button type="button" class="theme-btn" data-theme-choice="light" onclick="setTheme('light')">☀ Light</button>
+        <button type="button" class="theme-btn" data-theme-choice="dark" onclick="setTheme('dark')">🌙 Dark</button>
+      </div>
+    </div>
+
+    <div id="welcome-card" class="card">
+      <h1>Ready to bloom again? 🌷</h1>
+      <p class="muted">You don't have to change your whole life today. Just take the first step.</p>
+      <div class="grid-wide" style="margin-top:14px;">
+        <div class="card pink">
+          <h3>New to Quitter?</h3>
+          <p class="muted">Start our gentle 5-step onboarding to tailor Lumi, your timetable, and hobbies.</p>
+          <button type="button" class="primary" onclick="openOnboarding()">Get Started ♡</button>
         </div>
-        <div class="card">
-          <h3>Sign In</h3>
+        <div class="card tint">
+          <h3>Welcome Back 🌸</h3>
           <div style="display:grid;gap:8px;">
             <input id="login-email" type="email" placeholder="Email">
             <input id="login-pass" type="password" placeholder="Password">
@@ -129,76 +275,577 @@
         </div>
       </div>
       <p id="auth-msg" class="muted" style="margin-top:10px;"></p>
-      <button type="button" class="secondary" onclick="openSupport()">💛 Get Professional Help (1800-11-2356)</button>
-    </section>
+      <button type="button" class="secondary" style="margin-top:6px;" onclick="openSupport()">💛 Get Professional Help (1800-11-2356)</button>
+    </div>
 
-    <section id="app-section" class="hidden" style="display:grid;gap:16px;">
-      <div class="card row" style="justify-content:space-between;">
-        <div>
-          <h1 id="greeting">Hello! 🌷</h1>
-          <p id="daily-note" class="muted">Today is another chance to bloom.</p>
-        </div>
-        <div class="row">
-          <button type="button" class="primary" onclick="openEmergency()">🆘 I WANT TO SMOKE</button>
-          <button type="button" class="success" onclick="logSmokeFree()">Check-in Smoke-Free 🌸</button>
-          <button type="button" class="secondary" onclick="openSupport()">💛 Help</button>
-          <button type="button" class="secondary" onclick="signOut()">Sign Out</button>
+    <!-- 5-Step Interactive Onboarding -->
+    <div id="onboarding-card" class="card hidden">
+      <div class="row between">
+        <span id="ob-badge" class="pill pill-reduced">STEP 1 OF 5</span>
+        <button type="button" class="secondary" onclick="closeOnboarding()">Back to Welcome</button>
+      </div>
+      <div class="bar-track" style="margin:10px 0 16px;"><div id="ob-bar" class="bar-fill" style="width:20%;"></div></div>
+
+      <div id="ob-step-1" class="ob-step" style="display:grid;gap:10px;">
+        <h2>Screen 01 · Create your Quitter space</h2>
+        <input id="ob-name" placeholder="What should we call you? (e.g. Jayanti)">
+        <input id="ob-email" type="email" placeholder="Email address">
+        <input id="ob-pass" type="password" placeholder="Password (min 6 characters)">
+      </div>
+
+      <div id="ob-step-2" class="ob-step hidden" style="display:grid;gap:10px;">
+        <h2>Screen 02 · Let's get to know you!</h2>
+        <div class="grid">
+          <input id="ob-age" type="number" placeholder="Age">
+          <input id="ob-occ" placeholder="Occupation (e.g. Student)">
+          <select id="ob-routine">
+            <option value="College">College</option>
+            <option value="Work">Work</option>
+            <option value="Both">Both</option>
+            <option value="Other">Other</option>
+          </select>
         </div>
       </div>
 
-      <div class="grid">
-        <div class="card"><div class="muted">Smoked today</div><div id="st-smoked" class="stat-num">0</div></div>
-        <div class="card"><div class="muted">Saved today</div><div id="st-saved" class="stat-num">₹0</div></div>
-        <div class="card"><div class="muted">Avoided today</div><div id="st-avoided" class="stat-num">0</div></div>
-        <div class="card"><div class="muted">Cravings resisted</div><div id="st-cravings" class="stat-num">0</div></div>
-        <div class="card"><div class="muted">Current streak</div><div id="st-streak" class="stat-num">0d</div></div>
+      <div id="ob-step-3" class="ob-step hidden" style="display:grid;gap:10px;">
+        <h2>Screen 03 · Understand your smoking habits</h2>
+        <div class="grid">
+          <div><label class="small muted">Daily cigarettes</label><input id="ob-cigs" type="number" value="5" min="1"></div>
+          <div><label class="small muted">Price per cigarette (₹)</label><input id="ob-price" type="number" value="20" min="1"></div>
+          <div><label class="small muted">Years smoking</label><input id="ob-years" type="number" value="2" min="0"></div>
+        </div>
+        <p class="small muted">When do you usually feel like smoking?</p>
+        <div id="ob-triggers" class="row"></div>
       </div>
 
-      <div class="card tint">
-        <h3>Talk to Lumi ✨</h3>
-        <div class="row" style="margin-top:8px;">
-          <input id="lumi-input" placeholder="Tell Lumi how you feel..." style="flex:1;">
-          <button type="button" class="primary" onclick="askLumi()">Ask Lumi</button>
-        </div>
-        <p id="lumi-reply" class="muted" style="margin-top:10px;"></p>
+      <div id="ob-step-4" class="ob-step hidden" style="display:grid;gap:10px;">
+        <h2>Screen 04 · What makes you YOU?</h2>
+        <p class="small muted">Personality traits</p>
+        <div id="ob-traits" class="row"></div>
+        <p class="small muted">Interests</p>
+        <div id="ob-interests" class="row"></div>
       </div>
 
-      <div class="card">
-        <h3>Log Smoking Event (No Shame)</h3>
-        <div class="row">
-          <input id="log-count" type="number" value="1" min="1" style="max-width:110px;">
-          <input id="log-trigger" placeholder="Trigger (e.g. After meals, Bored)" style="flex:1;">
-          <button type="button" class="secondary" onclick="logSmoked()">Record Entry</button>
-        </div>
-        <p id="log-msg" class="muted" style="margin-top:8px;"></p>
+      <div id="ob-step-5" class="ob-step hidden" style="display:grid;gap:10px;">
+        <h2>Screen 05 · Your Goals &amp; AI Consent</h2>
+        <div id="ob-goals" class="row"></div>
+        <label class="row" style="margin-top:8px;">
+          <input id="ob-consent" type="checkbox" checked>
+          <span>Allow Lumi AI to personalize support using my profile and non-excluded logs (never diagnoses medical conditions).</span>
+        </label>
       </div>
-    </section>
-  </main>
+
+      <p id="ob-msg" class="muted" style="margin-top:10px;"></p>
+      <div class="row between" style="margin-top:14px;">
+        <button type="button" class="secondary" onclick="prevObStep()">Previous</button>
+        <button id="ob-next-btn" type="button" class="primary" onclick="nextObStep()">Continue ♡</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN 12-DASHBOARD SHELL -->
+  <div id="app-shell" class="shell hidden">
+    <aside class="sidebar">
+      <div>
+        <strong style="font-size:1.35rem;">quitter 🌸</strong>
+        <div id="sb-user" class="muted small">Welcome!</div>
+      </div>
+
+      <button type="button" class="primary" onclick="openEmergency()">🆘 I WANT TO SMOKE</button>
+
+      <nav class="nav-list" aria-label="Primary Dashboards">
+        <button type="button" class="nav-btn active" data-page="home" onclick="go('home')">🏠 Home</button>
+        <button type="button" class="nav-btn" data-page="tracker" onclick="go('tracker')">🌿 Smoking Tracker</button>
+        <button type="button" class="nav-btn" data-page="lumi" onclick="go('lumi')">✨ Talk to Lumi</button>
+        <button type="button" class="nav-btn" data-page="timetable" onclick="go('timetable')">📅 My Timetable</button>
+        <button type="button" class="nav-btn" data-page="journal" onclick="go('journal')">📓 My Journal</button>
+        <button type="button" class="nav-btn" data-page="discover" onclick="go('discover')">🎨 Discover Yourself</button>
+        <button type="button" class="nav-btn" data-page="fitness" onclick="go('fitness')">🧘 Fitness &amp; Yoga</button>
+        <button type="button" class="nav-btn" data-page="nutrition" onclick="go('nutrition')">🍋 Nutrition</button>
+        <button type="button" class="nav-btn" data-page="savings" onclick="go('savings')">💰 My Savings</button>
+        <button type="button" class="nav-btn" data-page="achievements" onclick="go('achievements')">🏆 Achievements</button>
+        <button type="button" class="nav-btn" data-page="analytics" onclick="go('analytics')">📊 Analytics</button>
+        <button type="button" class="nav-btn" data-page="settings" onclick="go('settings')">⚙️ Settings</button>
+      </nav>
+
+      <div style="margin-top:auto; display:grid; gap:8px; padding-top:12px;">
+        <div class="theme-group" role="group" aria-label="Theme mode">
+          <button type="button" class="theme-btn" data-theme-choice="system" onclick="setTheme('system')">Auto</button>
+          <button type="button" class="theme-btn" data-theme-choice="light" onclick="setTheme('light')">☀</button>
+          <button type="button" class="theme-btn" data-theme-choice="dark" onclick="setTheme('dark')">🌙</button>
+        </div>
+        <button type="button" class="secondary" onclick="openSupport()">💛 Get Professional Help</button>
+        <button type="button" class="secondary" onclick="signOut()">Sign Out</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <!-- 1. HOME -->
+      <section id="page-home" class="page" style="display:grid;gap:16px;">
+        <div class="card row between">
+          <div>
+            <h1 id="home-greeting">GOOD MORNING ♡</h1>
+            <p id="home-date" class="muted"></p>
+            <p style="color:#D88FB6;font-weight:700;">Today is another chance to bloom. 🌷</p>
+          </div>
+          <div class="row">
+            <button type="button" class="success" onclick="quickSmokeFree()">Check-in Smoke-Free 🌸</button>
+            <button type="button" class="secondary" onclick="go('tracker')">+ Log Cigarette</button>
+          </div>
+        </div>
+
+        <div class="card tint row" style="gap:20px;">
+          <svg width="110" height="110" viewBox="0 0 110 110" aria-label="Daily progress ring">
+            <circle cx="55" cy="55" r="45" fill="none" stroke="rgba(191,168,232,0.35)" stroke-width="11"/>
+            <circle id="ring-arc" cx="55" cy="55" r="45" fill="none" stroke="#D88FB6" stroke-width="11" stroke-linecap="round"
+                    stroke-dasharray="282.7" stroke-dashoffset="260" transform="rotate(-90 55 55)"/>
+            <text id="ring-text" x="55" y="59" text-anchor="middle" fill="currentColor" font-size="16" font-weight="800">Day 1</text>
+          </svg>
+          <div style="flex:1;min-width:220px;">
+            <span id="home-status-pill" class="pill pill-nodata">Waiting for check-in</span>
+            <h3 style="margin-top:8px;">Today's smoke-free journey</h3>
+            <p id="home-daily-note" class="muted"></p>
+            <p id="home-totals" class="small muted"></p>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="card"><div class="muted small">Smoked today</div><div id="h-smoked" class="stat-num">0</div></div>
+          <div class="card"><div class="muted small">Saved today</div><div id="h-saved" class="stat-num">₹0</div></div>
+          <div class="card"><div class="muted small">Avoided today</div><div id="h-avoided" class="stat-num">0</div></div>
+          <div class="card"><div class="muted small">Cravings resisted</div><div id="h-cravings" class="stat-num">0</div></div>
+          <div class="card"><div class="muted small">Movement today</div><div id="h-move" class="stat-num">0 min</div></div>
+          <div class="card"><div class="muted small">Current streak</div><div id="h-streak" class="stat-num">0d</div><div id="h-best" class="small muted">Best: 0d</div></div>
+        </div>
+
+        <div class="grid-wide">
+          <div class="card pink">
+            <h3>Lumi wants to talk ✨</h3>
+            <p class="muted small">How are you feeling right now?</p>
+            <div class="row" style="margin:8px 0;">
+              <button type="button" class="secondary" onclick="moodCheck('Happy')">Happy 😊</button>
+              <button type="button" class="secondary" onclick="moodCheck('Anxious')">Anxious 🥺</button>
+              <button type="button" class="secondary" onclick="moodCheck('Bored')">Bored 😶</button>
+              <button type="button" class="secondary" onclick="moodCheck('Stressed')">Stressed 😣</button>
+            </div>
+            <p id="h-mood-reply" class="muted">Tap a mood to get a gentle suggestion from Lumi.</p>
+          </div>
+          <div class="card">
+            <div class="row between"><h3>Today's Timetable</h3><button type="button" class="secondary" onclick="go('timetable')">Open</button></div>
+            <div id="h-timetable" style="display:grid;gap:6px;margin-top:8px;"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Recent Days Status <span class="small muted">(missing days are never treated as 0)</span></h3>
+          <div id="h-recent-days" style="display:grid;gap:6px;margin-top:8px;"></div>
+        </div>
+      </section>
+
+      <!-- 2. SMOKING TRACKER -->
+      <section id="page-tracker" class="page hidden" style="display:grid;gap:16px;">
+        <div class="card">
+          <h2>Smoking Tracker 🌿</h2>
+          <p id="tr-summary" class="muted"></p>
+          <div class="row" style="margin:10px 0;">
+            <label class="chip"><input type="radio" name="tr-smoked" value="false" checked onchange="toggleSmokedInput()"> No — stayed smoke-free 🌸</label>
+            <label class="chip"><input type="radio" name="tr-smoked" value="true" onchange="toggleSmokedInput()"> Yes — I smoked</label>
+          </div>
+          <div class="grid">
+            <div><label class="small muted">Date</label><input id="tr-date" type="date"></div>
+            <div><label class="small muted">Time</label><input id="tr-time" type="time"></div>
+            <div><label class="small muted">Cigarettes</label><input id="tr-count" type="number" value="0" min="0" disabled></div>
+            <div><label class="small muted">Trigger</label>
+              <select id="tr-trigger">
+                <option>Smoke-free check-in</option><option>After meals</option><option>When bored</option>
+                <option>During anxiety</option><option>While studying</option><option>With friends</option>
+                <option>Tea/Coffee</option><option>When alone</option><option>Other</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid" style="margin-top:8px;">
+            <input id="tr-mood" placeholder="Mood (e.g. Hopeful, Stressed)" value="Hopeful">
+            <input id="tr-notes" placeholder="Optional notes">
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <button id="tr-save-btn" type="button" class="primary" onclick="saveSmokingLog()">Save Entry</button>
+            <button id="tr-cancel-btn" type="button" class="secondary hidden" onclick="resetSmokingForm()">Cancel Edit</button>
+          </div>
+          <p id="tr-msg" class="muted" style="margin-top:8px;"></p>
+        </div>
+
+        <div class="card tint">
+          <h3>Update Smoking Baseline <span class="small muted">(preserves historical log snapshots)</span></h3>
+          <div class="row" style="margin-top:8px;">
+            <input id="tr-base-cigs" type="number" value="5" min="1" style="max-width:140px;" placeholder="Daily cigs">
+            <input id="tr-base-price" type="number" value="20" min="1" style="max-width:140px;" placeholder="Price ₹/cig">
+            <button type="button" class="secondary" onclick="updateBaseline()">Update Baseline</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Recorded Entries</h3>
+          <div id="tr-logs" style="display:grid;gap:8px;margin-top:10px;"></div>
+        </div>
+      </section>
+
+      <!-- 3. TALK TO LUMI -->
+      <section id="page-lumi" class="page hidden" style="display:grid;gap:16px;">
+        <div class="card">
+          <h2>Talk to Lumi ✨</h2>
+          <p class="muted">Warm, non-judgmental AI companion — never shames relapses and never diagnoses medical conditions.</p>
+          <div id="lumi-history" style="display:grid;gap:8px;max-height:280px;overflow-y:auto;margin:12px 0;"></div>
+          <div class="row" style="margin-bottom:8px;">
+            <button type="button" class="secondary" onclick="quickLumi('I feel bored right now')">I'm bored</button>
+            <button type="button" class="secondary" onclick="quickLumi('I feel anxious right now')">I feel anxious</button>
+            <button type="button" class="secondary" onclick="quickLumi('I slipped and smoked today')">I slipped today</button>
+          </div>
+          <div class="row">
+            <input id="lumi-input" placeholder="Message Lumi..." style="flex:1;">
+            <button type="button" class="primary" onclick="sendLumi()">Send ♡</button>
+          </div>
+        </div>
+        <div class="card tint">
+          <h3>Trigger Intelligence Engine &amp; Social Refusal Scripts</h3>
+          <div id="lumi-triggers" style="display:grid;gap:8px;margin-top:8px;"></div>
+        </div>
+        <div class="card pink">
+          <h3>Weekly AI Report &amp; Gentle Plan</h3>
+          <div id="lumi-weekly" style="display:grid;gap:6px;margin-top:8px;"></div>
+        </div>
+      </section>
+
+      <!-- 4. MY TIMETABLE -->
+      <section id="page-timetable" class="page hidden" style="display:grid;gap:16px;">
+        <div class="card">
+          <div class="row between">
+            <h2>My Smart Timetable 📅</h2>
+            <button type="button" class="secondary" onclick="seedCollege()">Load College Routine (8:15 AM–4:15 PM)</button>
+          </div>
+          <div class="grid" style="margin-top:10px;">
+            <input id="tt-title" placeholder="Activity title">
+            <select id="tt-cat"><option>STUDY</option><option>COLLEGE</option><option>WORK</option><option>EXERCISE</option><option>MEAL</option><option>MEDITATION</option><option>HOBBY</option><option>BREAK</option><option>SLEEP</option></select>
+            <input id="tt-start" type="time" value="16:30">
+            <input id="tt-end" type="time" value="17:15">
+          </div>
+          <button type="button" class="primary" style="margin-top:10px;" onclick="addTimetableEvent()">Add Routine Block</button>
+          <p id="tt-msg" class="muted" style="margin-top:6px;"></p>
+        </div>
+        <div class="card">
+          <h3>Daily Schedule</h3>
+          <div id="tt-list" style="display:grid;gap:8px;margin-top:8px;"></div>
+        </div>
+        <div class="card tint">
+          <h3>Daily Healthy Habits</h3>
+          <div class="row" style="margin:8px 0;">
+            <input id="hb-title" placeholder="New daily habit (e.g. Lemon water)" style="flex:1;">
+            <button type="button" class="primary" onclick="addHabit()">Add Habit</button>
+          </div>
+          <div id="hb-list" style="display:grid;gap:8px;"></div>
+        </div>
+      </section>
+
+      <!-- 5. MY JOURNAL -->
+      <section id="page-journal" class="page hidden" style="display:grid;gap:16px;">
+        <div class="card">
+          <h2>My Emotional Journal 📓</h2>
+          <div class="grid" style="margin-top:10px;">
+            <div><label class="small muted">How are you feeling?</label>
+              <select id="jn-mood"><option>Hopeful</option><option>Happy</option><option>Calm</option><option>Anxious</option><option>Bored</option><option>Stressed</option><option>Lonely</option></select>
+            </div>
+            <div><label class="small muted">Anxiety level (1–10)</label><input id="jn-anx" type="number" min="1" max="10" value="3"></div>
+          </div>
+          <div class="row" style="margin:10px 0;">
+            <label class="chip"><input id="jn-crav" type="checkbox"> Experienced craving</label>
+            <label class="chip"><input id="jn-smok" type="checkbox"> Smoked today</label>
+            <label class="chip"><input id="jn-priv" type="checkbox"> 🔒 Exclude from AI analysis</label>
+          </div>
+          <div class="grid" style="gap:8px;">
+            <input id="jn-anx-about" placeholder="What made you anxious?">
+            <input id="jn-before" placeholder="What happened before the craving?">
+            <input id="jn-helped" placeholder="What helped you resist?">
+            <input id="jn-grateful" placeholder="What are you grateful for?">
+            <input id="jn-improve" placeholder="What do you want to improve tomorrow?">
+          </div>
+          <textarea id="jn-free" rows="3" placeholder="Free-text reflection..." style="margin-top:8px;"></textarea>
+          <button type="button" class="primary" style="margin-top:10px;" onclick="saveJournal()">Save Reflection ♡</button>
+          <p id="jn-msg" class="muted" style="margin-top:6px;"></p>
+        </div>
+        <div class="card tint">
+          <h3>Past Reflections</h3>
+          <div id="jn-list" style="display:grid;gap:8px;margin-top:8px;"></div>
+        </div>
+      </section>
+
+      <!-- 6. DISCOVER YOURSELF & BOOKS -->
+      <section id="page-discover" class="page hidden" style="display:grid;gap:16px;">
+        <div class="card row between">
+          <div>
+            <h2>Discover Yourself · Boredom Buster 🎨</h2>
+            <p class="muted">Hobbies, challenges &amp; books matched to your personality and time.</p>
+          </div>
+          <div class="row">
+            <select id="dc-mins" style="width:120px;" onchange="loadDiscover()">
+              <option value="15">15 min</option><option value="20">20 min</option><option value="30" selected>30 min</option><option value="45">45 min</option>
+            </select>
+            <button type="button" class="primary" onclick="surpriseMe()">I'm bored. Surprise me! ✨</button>
+          </div>
+        </div>
+        <div id="dc-surprise" class="card pink hidden"></div>
+        <div id="dc-cards" class="grid-wide"></div>
+        <div class="card tint">
+          <div class="row between">
+            <h3>Book Recommendation Library 📚</h3>
+            <div class="row"><input id="bk-q" placeholder="Search books..." style="width:200px;"><button type="button" class="secondary" onclick="loadBooks()">Search</button></div>
+          </div>
+          <div id="bk-list" style="display:grid;gap:10px;margin-top:10px;"></div>
+        </div>
+      </section>
+
+      <!-- 7. FITNESS & YOGA -->
+      <section id="page-fitness" class="page hidden" style="display:grid;gap:16px;">
+        <div class="card">
+          <h2>Fitness, Yoga &amp; Mindful Recovery 🧘</h2>
+          <p id="fit-stats" class="muted"></p>
+          <p id="fit-tip" class="small muted"></p>
+          <div class="grid" style="margin-top:10px;">
+            <input id="fit-title" value="Morning Yoga Flow" placeholder="Session title">
+            <select id="fit-cat"><option>YOGA</option><option>WALKING</option><option>STRETCHING</option><option>BODYWEIGHT</option><option>CARDIO</option><option>BREATHING</option><option>MEDITATION</option></select>
+            <select id="fit-lvl"><option>BEGINNER</option><option>INTERMEDIATE</option><option>ADVANCED</option></select>
+            <input id="fit-mins" type="number" value="10" min="1" placeholder="Minutes">
+            <input id="fit-stamina" type="number" value="7" min="1" max="10" placeholder="Stamina 1-10">
+          </div>
+          <button type="button" class="primary" style="margin-top:10px;" onclick="logWorkout()">Log Session 🌸</button>
+          <p id="fit-msg" class="muted" style="margin-top:6px;"></p>
+        </div>
+        <div id="fit-catalog" class="grid-wide"></div>
+        <div class="card"><h3>Recent Sessions</h3><div id="fit-logs" style="display:grid;gap:6px;margin-top:8px;"></div></div>
+      </section>
+
+      <!-- 8. NUTRITION -->
+      <section id="page-nutrition" class="page hidden" style="display:grid;gap:16px;">
+        <div class="card pink">
+          <h2>Nutrition &amp; Hydration 🍋</h2>
+          <p id="nut-note" class="muted"></p>
+          <h3 id="nut-water" style="margin-top:10px;">0 / 8 glasses today</h3>
+          <div class="bar-track" style="margin:8px 0 12px;"><div id="nut-bar" class="bar-fill" style="width:0%;"></div></div>
+          <div class="row">
+            <button type="button" class="secondary" onclick="logWater('Plain Water')">+1 Plain Water</button>
+            <button type="button" class="secondary" onclick="logWater('Lemon Mint Water')">+1 Lemon Mint Water</button>
+            <button type="button" class="secondary" onclick="logWater('Cucumber Water')">+1 Cucumber Water</button>
+            <button type="button" class="secondary" onclick="logWater('Watermelon Drink')">+1 Watermelon Drink</button>
+          </div>
+        </div>
+        <div id="nut-items" class="grid-wide"></div>
+        <div class="card"><h3>Simple Grocery List</h3><div id="nut-grocery" style="display:grid;gap:4px;margin-top:6px;"></div></div>
+      </section>
+
+      <!-- 9. MY SAVINGS -->
+      <section id="page-savings" class="page hidden" style="display:grid;gap:16px;">
+        <div class="grid">
+          <div class="card"><div class="muted small">Today</div><div id="sv-day" class="stat-num">₹0</div></div>
+          <div class="card"><div class="muted small">This Week</div><div id="sv-week" class="stat-num">₹0</div></div>
+          <div class="card"><div class="muted small">This Month</div><div id="sv-month" class="stat-num">₹0</div></div>
+          <div class="card"><div class="muted small">Total Estimated</div><div id="sv-total" class="stat-num">₹0</div></div>
+        </div>
+        <div class="card tint">
+          <h3>Cigarette Expense Calculator</h3>
+          <div class="row" style="margin-top:8px;">
+            <input id="calc-cigs" type="number" value="5" style="max-width:120px;" placeholder="Cigs/day">
+            <input id="calc-price" type="number" value="20" style="max-width:120px;" placeholder="Price ₹">
+            <button type="button" class="secondary" onclick="runCalc()">Calculate</button>
+            <span id="calc-out" class="muted"></span>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Personal Savings Goals &amp; Reward Shop</h3>
+          <div class="row" style="margin:8px 0;">
+            <input id="gl-title" placeholder="Reward title" style="flex:1;">
+            <input id="gl-amt" type="number" placeholder="Target ₹" style="max-width:120px;">
+            <button type="button" class="primary" onclick="addGoal()">Add Goal</button>
+          </div>
+          <div id="gl-list" style="display:grid;gap:8px;margin-top:8px;"></div>
+        </div>
+      </section>
+
+      <!-- 10. ACHIEVEMENTS -->
+      <section id="page-achievements" class="page hidden" style="display:grid;gap:16px;">
+        <div class="card tint">
+          <h2>Achievements &amp; Milestones 🏆</h2>
+          <p id="ach-summary" style="font-weight:700;"></p>
+          <p id="ach-note" class="muted"></p>
+        </div>
+        <div id="ach-grid" class="grid-wide"></div>
+      </section>
+
+      <!-- 11. ANALYTICS -->
+      <section id="page-analytics" class="page hidden" style="display:grid;gap:16px;">
+        <div class="card row between">
+          <div>
+            <h2>Analytics &amp; Reports 📊</h2>
+            <p id="an-summary" class="muted"></p>
+          </div>
+          <div class="row">
+            <select id="an-days" style="width:120px;" onchange="loadAnalytics()">
+              <option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option>
+            </select>
+            <button type="button" class="primary" onclick="downloadFile('/api/reports/export/pdf?days=' + document.getElementById('an-days').value, 'quitter-progress-report.pdf')">Export PDF 📄</button>
+            <button type="button" class="secondary" onclick="downloadFile('/api/calendar/export-ics', 'quitter-timetable.ics')">Export .ics 📅</button>
+          </div>
+        </div>
+        <div class="card"><h3>Daily Consumption &amp; Savings Breakdown</h3><div id="an-series" style="display:grid;gap:8px;margin-top:8px;"></div></div>
+        <div class="card pink"><h3>Trigger &amp; Mood Frequencies</h3><div id="an-freq" style="display:grid;gap:6px;margin-top:8px;"></div></div>
+      </section>
+
+      <!-- 12. SETTINGS -->
+      <section id="page-settings" class="page hidden" style="display:grid;gap:16px;">
+        <div class="card">
+          <h2>Profile Settings ⚙️</h2>
+          <div class="grid" style="margin-top:8px;">
+            <input id="st-name" placeholder="Name">
+            <input id="st-age" type="number" placeholder="Age">
+            <input id="st-occ" placeholder="Occupation">
+            <select id="st-routine"><option>College</option><option>Work</option><option>Both</option><option>Other</option></select>
+          </div>
+          <div class="grid" style="margin-top:8px;">
+            <input id="st-trig" placeholder="Triggers">
+            <input id="st-traits" placeholder="Personality">
+            <input id="st-int" placeholder="Interests">
+            <input id="st-goals" placeholder="Goals">
+          </div>
+          <label class="row" style="margin-top:10px;"><input id="st-ai" type="checkbox"> Enable Lumi AI personalization</label>
+          <button type="button" class="primary" style="margin-top:10px;" onclick="saveProfileSettings()">Save Profile</button>
+          <p id="st-msg" class="muted" style="margin-top:6px;"></p>
+        </div>
+
+        <div class="card tint">
+          <h3>Reminders &amp; Quiet Hours</h3>
+          <div class="row" style="margin:8px 0;">
+            <label class="chip"><input id="nf-water" type="checkbox"> Water</label>
+            <label class="chip"><input id="nf-journal" type="checkbox"> Journal</label>
+            <label class="chip"><input id="nf-ex" type="checkbox"> Exercise</label>
+            <label class="chip"><input id="nf-crav" type="checkbox"> Craving-risk</label>
+            <label class="chip"><input id="nf-sleep" type="checkbox"> Sleep</label>
+          </div>
+          <div class="row">
+            <input id="nf-qs" type="time" value="22:30" style="max-width:140px;">
+            <input id="nf-qe" type="time" value="06:30" style="max-width:140px;">
+            <button type="button" class="secondary" onclick="saveNotifs()">Save Reminders</button>
+            <button type="button" class="secondary" onclick="genSmartNotifs()">Generate Smart Reminders</button>
+          </div>
+          <div id="nf-list" style="display:grid;gap:4px;margin-top:8px;"></div>
+        </div>
+
+        <div class="card pink">
+          <h3>Privacy, Calendar &amp; Data Control</h3>
+          <p id="cal-status" class="muted"></p>
+          <label class="row" style="margin:8px 0;"><input id="pr-local" type="checkbox"> Local-only mode (disable external AI APIs)</label>
+          <div class="row">
+            <input id="pr-pin" type="password" placeholder="Optional PIN (4+ chars)" style="max-width:220px;">
+            <button type="button" class="secondary" onclick="savePrivacy()">Save Privacy &amp; PIN</button>
+            <button type="button" class="secondary" onclick="downloadFile('/api/privacy/export', 'quitter-backup.json')">Export JSON Backup</button>
+            <button type="button" class="danger" onclick="deleteAccount()">Delete Account</button>
+          </div>
+          <p id="pr-msg" class="muted" style="margin-top:8px;"></p>
+        </div>
+      </section>
+    </main>
+  </div>
 
   <dialog id="support-dialog" aria-labelledby="support-title">
     <h1 id="support-title">Get Professional Help</h1>
-    <p id="support-body" class="muted">Loading verified resources...</p>
-    <form method="dialog"><button class="primary" autofocus>Close</button></form>
+    <div id="support-body" class="muted">Loading verified resources...</div>
+    <form method="dialog" style="margin-top:12px;"><button class="primary" autofocus>Close</button></form>
   </dialog>
 
   <dialog id="craving-dialog" aria-labelledby="craving-title">
     <h1 id="craving-title">Pause &amp; Breathe 🌸</h1>
-    <p class="muted">Inhale 4s · Hold 4s · Exhale 6s. Let's ride the next 5 minutes together.</p>
-    <div id="timer-display" style="font-size:2.3rem;font-weight:800;margin:10px 0;">05:00</div>
-    <div class="row">
+    <p class="muted">Inhale 4s · Hold 4s · Exhale 6s. Cravings rise like waves and soften when surfed.</p>
+    <div class="grid" style="margin:10px 0;">
+      <div><label class="small muted">Urge intensity (1–10)</label><input id="cr-before" type="number" min="1" max="10" value="7"></div>
+      <div><label class="small muted">Trigger</label><select id="cr-trig"><option>Anxiety / Stress</option><option>Boredom</option><option>After meals</option><option>Social pressure</option><option>Studying</option></select></div>
+    </div>
+    <div id="timer-display" style="font-size:2.3rem;font-weight:800;margin:8px 0;">05:00</div>
+    <p id="cr-suggest" class="muted small"></p>
+    <div class="row" style="margin-top:10px;">
       <button type="button" class="primary" onclick="startCravingTimer()">Start 5-Min Timer</button>
       <button type="button" class="success" onclick="finishCravingPassed()">Craving Passed 🌸</button>
-      <form method="dialog"><button class="secondary">Close</button></form>
+      <form method="dialog"><button class="secondary" onclick="clearInterval(timerId)">Close</button></form>
     </div>
   </dialog>
 
   <script>
     let token = localStorage.getItem('quitter_jwt') || '';
+    let obStep = 1;
+    let editingLogId = null;
     let timerId = null;
     let seconds = 300;
     let activeCravingId = null;
 
-    if (token) loadDashboard();
+    const obTriggers = ['After meals','When bored','During anxiety','While studying','With friends','When drinking tea/coffee','When alone'];
+    const obTraits = ['Creative','Ambitious','Introverted','Social','Emotional','Curious','Overthinker','Aesthetic lover'];
+    const obInterests = ['Reading','Coding','Photography','Fitness','Music','Art','Writing','Cooking'];
+    const obGoals = ['Quit smoking completely','Reduce anxiety','Improve stamina','Learn new things','Save money'];
+
+    function renderChips(containerId, items) {
+      document.getElementById(containerId).innerHTML = items.map(x =>
+        `<button type="button" class="chip" onclick="this.classList.toggle('selected')">${x}</button>`
+      ).join('');
+    }
+    renderChips('ob-triggers', obTriggers);
+    renderChips('ob-traits', obTraits);
+    renderChips('ob-interests', obInterests);
+    renderChips('ob-goals', obGoals);
+
+    function selectedChips(containerId) {
+      return [...document.querySelectorAll(`#${containerId} .chip.selected`)].map(el => el.textContent).join(',');
+    }
+
+    function syncThemeButtons() {
+      let cur = 'system';
+      try { const s = localStorage.getItem('quitter_color_scheme'); if (s === 'light' || s === 'dark') cur = s; } catch {}
+      document.querySelectorAll('[data-theme-choice]').forEach(b => b.classList.toggle('active', b.dataset.themeChoice === cur));
+    }
+    function setTheme(choice) {
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      if (choice === 'light' || choice === 'dark') { meta.content = choice; localStorage.setItem('quitter_color_scheme', choice); }
+      else { meta.content = 'light dark'; localStorage.removeItem('quitter_color_scheme'); }
+      syncThemeButtons();
+    }
+    syncThemeButtons();
+
+    function openOnboarding() { document.getElementById('welcome-card').classList.add('hidden'); document.getElementById('onboarding-card').classList.remove('hidden'); showObStep(1); }
+    function closeOnboarding() { document.getElementById('onboarding-card').classList.add('hidden'); document.getElementById('welcome-card').classList.remove('hidden'); }
+    function showObStep(n) {
+      obStep = n;
+      document.getElementById('ob-badge').textContent = `STEP ${n} OF 5`;
+      document.getElementById('ob-bar').style.width = `${n * 20}%`;
+      for (let i = 1; i <= 5; i++) document.getElementById(`ob-step-${i}`).classList.toggle('hidden', i !== n);
+      document.getElementById('ob-next-btn').textContent = n === 5 ? 'Complete & Bloom ♡' : 'Continue ♡';
+    }
+    function prevObStep() { if (obStep <= 1) closeOnboarding(); else showObStep(obStep - 1); }
+    async function nextObStep() {
+      if (obStep < 5) { showObStep(obStep + 1); return; }
+      try {
+        const name = document.getElementById('ob-name').value.trim() || 'Friend';
+        const email = document.getElementById('ob-email').value.trim();
+        const password = document.getElementById('ob-pass').value;
+        const dailyCigs = Number(document.getElementById('ob-cigs').value || 5);
+        const price = Number(document.getElementById('ob-price').value || 20);
+        const reg = await api('/api/auth/register', 'POST', { name, email, password, baselineDailyCigarettes: dailyCigs, pricePerCigarette: price, currencySymbol: '₹' });
+        token = reg.token; localStorage.setItem('quitter_jwt', token);
+        await api('/api/profile/onboarding', 'PUT', {
+          name, age: Number(document.getElementById('ob-age').value) || null,
+          occupation: document.getElementById('ob-occ').value, dailyRoutine: document.getElementById('ob-routine').value,
+          preferredLanguage: 'English', dailyCigarettes: dailyCigs, cigarettesPerPack: 20, pricePerCigarette: price,
+          currencySymbol: '₹', yearsSmoking: Number(document.getElementById('ob-years').value) || 1,
+          triggers: selectedChips('ob-triggers'), personalityTraits: selectedChips('ob-traits'),
+          interests: selectedChips('ob-interests'), goals: selectedChips('ob-goals'),
+          aiConsentGranted: document.getElementById('ob-consent').checked, darkModeEnabled: false
+        });
+        enterApp();
+      } catch (e) { document.getElementById('ob-msg').textContent = e.message; }
+    }
 
     async function api(path, method = 'GET', body = null) {
       const headers = { 'Content-Type': 'application/json' };
@@ -210,123 +857,447 @@
       return data;
     }
 
-    async function registerUser() {
-      try {
-        const res = await api('/api/auth/register', 'POST', {
-          name: document.getElementById('reg-name').value || 'Friend',
-          email: document.getElementById('reg-email').value,
-          password: document.getElementById('reg-pass').value,
-          baselineDailyCigarettes: Number(document.getElementById('reg-cigs').value || 5),
-          pricePerCigarette: Number(document.getElementById('reg-price').value || 20),
-          currencySymbol: '₹'
-        });
-        token = res.token;
-        localStorage.setItem('quitter_jwt', token);
-        loadDashboard();
-      } catch (e) { document.getElementById('auth-msg').textContent = e.message; }
+    async function downloadFile(path, filename) {
+      const res = await fetch(path, { headers: { 'Authorization': 'Bearer ' + token } });
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
     }
 
     async function loginUser() {
       try {
-        const res = await api('/api/auth/login', 'POST', {
-          email: document.getElementById('login-email').value,
-          password: document.getElementById('login-pass').value
-        });
-        token = res.token;
-        localStorage.setItem('quitter_jwt', token);
-        loadDashboard();
+        const res = await api('/api/auth/login', 'POST', { email: document.getElementById('login-email').value, password: document.getElementById('login-pass').value });
+        token = res.token; localStorage.setItem('quitter_jwt', token);
+        enterApp();
       } catch (e) { document.getElementById('auth-msg').textContent = e.message; }
     }
 
-    async function loadDashboard() {
-      try {
-        const d = await api('/api/smoking/dashboard');
-        document.getElementById('auth-section').classList.add('hidden');
-        document.getElementById('app-section').classList.remove('hidden');
-        document.getElementById('greeting').textContent = d.greeting + ' 🌷';
-        document.getElementById('daily-note').textContent = d.dailyMotivationalMessage;
-        document.getElementById('st-smoked').textContent = d.smokedToday;
-        document.getElementById('st-saved').textContent = d.currencySymbol + Math.round(d.savedToday);
-        document.getElementById('st-avoided').textContent = d.avoidedToday;
-        document.getElementById('st-cravings').textContent = d.totalCravingsResisted;
-        document.getElementById('st-streak').textContent = d.currentSmokeFreeStreak + 'd 🌸';
-      } catch {
-        signOut();
-      }
-    }
-
-    async function logSmokeFree() {
-      const today = new Date().toISOString().slice(0, 10);
-      const res = await api('/api/smoking/logs', 'POST', { logDate: today, smoked: false, cigaretteCount: 0, triggerReason: 'Smoke-free check-in' });
-      document.getElementById('log-msg').textContent = res.supportiveMessage;
-      loadDashboard();
-    }
-
-    async function logSmoked() {
-      const today = new Date().toISOString().slice(0, 10);
-      const res = await api('/api/smoking/logs', 'POST', {
-        logDate: today,
-        smoked: true,
-        cigaretteCount: Number(document.getElementById('log-count').value || 1),
-        triggerReason: document.getElementById('log-trigger').value || 'Unspecified'
-      });
-      document.getElementById('log-msg').textContent = res.supportiveMessage;
-      loadDashboard();
-    }
-
-    async function askLumi() {
-      const msg = document.getElementById('lumi-input').value.trim();
-      if (!msg) return;
-      document.getElementById('lumi-reply').textContent = 'Lumi is thinking gently...';
-      const reply = await api('/api/lumi/chat', 'POST', { message: msg });
-      document.getElementById('lumi-reply').textContent = 'Lumi: ' + reply.content;
-      document.getElementById('lumi-input').value = '';
-    }
-
-    async function openSupport() {
-      const dlg = document.getElementById('support-dialog');
-      dlg.showModal();
-      const s = await api('/api/support/resources');
-      document.getElementById('support-body').innerHTML =
-        `<p>${s.guidanceNote}</p>` +
-        s.resources.map(r => `<p><strong>${r.title}</strong> (${r.phoneOrTiming})<br>${r.description}</p>`).join('');
-    }
-
-    function openEmergency() {
-      seconds = 300;
-      document.getElementById('timer-display').textContent = '05:00';
-      document.getElementById('craving-dialog').showModal();
-    }
-
-    async function startCravingTimer() {
-      clearInterval(timerId);
-      const started = await api('/api/cravings', 'POST', { initialIntensity: 7, triggerType: 'Urge', timerDurationSeconds: 300, roundNumber: 1 });
-      activeCravingId = started.id;
-      timerId = setInterval(() => {
-        if (seconds > 0) {
-          seconds--;
-          const m = String(Math.floor(seconds / 60)).padStart(2, '0');
-          const s = String(seconds % 60).padStart(2, '0');
-          document.getElementById('timer-display').textContent = `${m}:${s}`;
-        }
-      }, 1000);
-    }
-
-    async function finishCravingPassed() {
-      clearInterval(timerId);
-      if (activeCravingId) {
-        await api(`/api/cravings/${activeCravingId}/complete`, 'PUT', { postTimerIntensity: 2, cravingPassed: true });
-      }
-      document.getElementById('craving-dialog').close();
-      loadDashboard();
+    function enterApp() {
+      document.getElementById('auth-view').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      const now = new Date();
+      document.getElementById('tr-date').value = now.toISOString().slice(0, 10);
+      document.getElementById('tr-time').value = now.toTimeString().slice(0, 5);
+      go('home');
     }
 
     function signOut() {
-      token = '';
-      localStorage.removeItem('quitter_jwt');
-      document.getElementById('app-section').classList.add('hidden');
-      document.getElementById('auth-section').classList.remove('hidden');
+      token = ''; localStorage.removeItem('quitter_jwt');
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('auth-view').classList.remove('hidden');
     }
+
+    function go(page) {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+      document.querySelectorAll('.page').forEach(p => p.classList.toggle('hidden', p.id !== `page-${page}`));
+      if (page === 'home') loadHome();
+      if (page === 'tracker') loadTracker();
+      if (page === 'lumi') loadLumi();
+      if (page === 'timetable') loadTimetable();
+      if (page === 'journal') loadJournal();
+      if (page === 'discover') { loadDiscover(); loadBooks(); }
+      if (page === 'fitness') loadFitness();
+      if (page === 'nutrition') loadNutrition();
+      if (page === 'savings') loadSavings();
+      if (page === 'achievements') loadAchievements();
+      if (page === 'analytics') loadAnalytics();
+      if (page === 'settings') loadSettings();
+    }
+
+    function pillClass(status) {
+      if (status === 'SMOKE_FREE') return 'pill pill-free';
+      if (status === 'REDUCED') return 'pill pill-reduced';
+      if (status === 'INCREASED') return 'pill pill-increased';
+      return 'pill pill-nodata';
+    }
+
+    async function loadHome() {
+      try {
+        const d = await api('/api/smoking/dashboard');
+        document.getElementById('sb-user').textContent = 'Hi, ' + d.userName;
+        document.getElementById('home-greeting').textContent = d.greeting;
+        document.getElementById('home-date').textContent = d.currentDate;
+        document.getElementById('home-daily-note').textContent = d.dailyMotivationalMessage;
+        document.getElementById('home-totals').textContent = `${d.savingsEstimateLabel} · Total avoided: ${d.totalCigarettesAvoided} · Total saved: ${d.currencySymbol}${Math.round(d.totalEstimatedMoneySaved)}`;
+        document.getElementById('h-smoked').textContent = d.smokedToday;
+        document.getElementById('h-saved').textContent = d.currencySymbol + Math.round(d.savedToday);
+        document.getElementById('h-avoided').textContent = d.avoidedToday;
+        document.getElementById('h-cravings').textContent = d.totalCravingsResisted;
+        document.getElementById('h-move').textContent = d.movementMinutesToday + ' min';
+        document.getElementById('h-streak').textContent = d.currentSmokeFreeStreak + 'd 🌸';
+        document.getElementById('h-best').textContent = 'Longest: ' + d.longestSmokeFreeStreak + 'd';
+        const pill = document.getElementById('home-status-pill');
+        pill.className = pillClass(d.todayStatus);
+        pill.textContent = d.todayStatus.replace('_', ' ');
+        const frac = d.todayStatus === 'SMOKE_FREE' ? 1 : (d.todayStatus === 'REDUCED' ? Math.max(0.25, d.todayReductionPercent / 100) : 0.1);
+        document.getElementById('ring-arc').setAttribute('stroke-dashoffset', String(282.7 * (1 - frac)));
+        document.getElementById('ring-text').textContent = 'Day ' + Math.max(1, d.currentSmokeFreeStreak);
+
+        document.getElementById('h-recent-days').innerHTML = (d.recentDays || []).slice(0, 7).map(r =>
+          `<div class="list-item"><span>${r.date} · ${r.cigarettesSmoked} smoked · ${r.cigarettesAvoided} avoided · ${d.currencySymbol}${Math.round(r.estimatedMoneySaved)} saved</span><span class="${pillClass(r.status)}">${r.status.replace('_',' ')}</span></div>`
+        ).join('') || '<p class="muted">No recorded days yet.</p>';
+
+        const tt = await api('/api/timetable/today');
+        document.getElementById('h-timetable').innerHTML = tt.slice(0, 4).map(e =>
+          `<div class="list-item"><span>${e.title} · ${e.startTime}</span><span class="pill ${e.completed ? 'pill-free' : 'pill-reduced'}">${e.completed ? 'Done' : 'Upcoming'}</span></div>`
+        ).join('') || '<p class="muted">No timetable blocks yet — load College template in My Timetable.</p>';
+      } catch { signOut(); }
+    }
+
+    async function quickSmokeFree() {
+      await api('/api/smoking/logs', 'POST', { logDate: new Date().toISOString().slice(0,10), smoked: false, cigaretteCount: 0, triggerReason: 'Smoke-free check-in' });
+      loadHome();
+    }
+
+    async function moodCheck(mood) {
+      document.getElementById('h-mood-reply').textContent = 'Lumi is thinking...';
+      const r = await api('/api/lumi/mood-checkin', 'POST', { mood });
+      document.getElementById('h-mood-reply').textContent = 'Lumi: ' + r.message;
+    }
+
+    function toggleSmokedInput() {
+      const smoked = document.querySelector('input[name="tr-smoked"]:checked').value === 'true';
+      const c = document.getElementById('tr-count');
+      c.disabled = !smoked;
+      if (!smoked) c.value = 0; else if (Number(c.value) === 0) c.value = 1;
+    }
+
+    async function loadTracker() {
+      const d = await api('/api/smoking/dashboard');
+      document.getElementById('tr-summary').textContent = `Weekly: ${d.weeklyCigarettes} · Monthly: ${d.monthlyCigarettes} · Smoke-free days: ${d.totalSmokeFreeDays} · Total saved: ${d.currencySymbol}${Math.round(d.totalEstimatedMoneySaved)}`;
+      document.getElementById('tr-base-cigs').value = d.baselineDailyCigarettes;
+      document.getElementById('tr-base-price').value = d.pricePerCigarette;
+      const logs = await api('/api/smoking/logs');
+      document.getElementById('tr-logs').innerHTML = logs.map(l =>
+        `<div class="list-item"><div><strong>${l.logDate} ${l.eventTime}</strong> · ${l.smoked ? l.cigaretteCount + ' cig(s)' : 'Smoke-Free 🌸'} <span class="muted">(${l.triggerReason || '—'})</span></div>
+         <div class="row"><button type="button" class="secondary" onclick='editSmoking(${JSON.stringify(l)})'>Edit</button><button type="button" class="danger" onclick="delSmoking(${l.id})">Delete</button></div></div>`
+      ).join('') || '<p class="muted">No smoking logs yet.</p>';
+    }
+
+    function editSmoking(l) {
+      editingLogId = l.id;
+      document.querySelector(`input[name="tr-smoked"][value="${l.smoked}"]`).checked = true;
+      toggleSmokedInput();
+      document.getElementById('tr-date').value = l.logDate;
+      document.getElementById('tr-time').value = l.eventTime.slice(0,5);
+      document.getElementById('tr-count').value = l.cigaretteCount;
+      document.getElementById('tr-mood').value = l.mood || 'Neutral';
+      document.getElementById('tr-notes').value = l.notes || '';
+      document.getElementById('tr-save-btn').textContent = 'Update Entry';
+      document.getElementById('tr-cancel-btn').classList.remove('hidden');
+    }
+
+    function resetSmokingForm() {
+      editingLogId = null;
+      document.getElementById('tr-save-btn').textContent = 'Save Entry';
+      document.getElementById('tr-cancel-btn').classList.add('hidden');
+    }
+
+    async function saveSmokingLog() {
+      const smoked = document.querySelector('input[name="tr-smoked"]:checked').value === 'true';
+      const body = {
+        logDate: document.getElementById('tr-date').value,
+        eventTime: document.getElementById('tr-time').value + ':00',
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        smoked,
+        cigaretteCount: smoked ? Number(document.getElementById('tr-count').value || 1) : 0,
+        triggerReason: document.getElementById('tr-trigger').value,
+        mood: document.getElementById('tr-mood').value,
+        notes: document.getElementById('tr-notes').value
+      };
+      const res = editingLogId ? await api(`/api/smoking/logs/${editingLogId}`, 'PUT', body) : await api('/api/smoking/logs', 'POST', body);
+      document.getElementById('tr-msg').textContent = res.supportiveMessage;
+      resetSmokingForm();
+      loadTracker();
+    }
+
+    async function delSmoking(id) { await api(`/api/smoking/logs/${id}`, 'DELETE'); loadTracker(); }
+    async function updateBaseline() {
+      await api('/api/smoking/baseline', 'PUT', {
+        dailyCigarettes: Number(document.getElementById('tr-base-cigs').value),
+        cigarettesPerPack: 20,
+        pricePerCigarette: Number(document.getElementById('tr-base-price').value),
+        currencySymbol: '₹'
+      });
+      document.getElementById('tr-msg').textContent = 'Baseline updated! Historical calculations remain preserved.';
+      loadTracker();
+    }
+
+    async function loadLumi() {
+      const [hist, trig, weekly] = await Promise.all([api('/api/lumi/chat'), api('/api/lumi/triggers'), api('/api/lumi/weekly-report')]);
+      document.getElementById('lumi-history').innerHTML = hist.map(m =>
+        `<div class="list-item ${m.role === 'USER' ? 'pink' : ''}"><span><strong>${m.role === 'USER' ? 'You' : 'Lumi'}:</strong> ${m.content}</span></div>`
+      ).join('') || '<p class="muted">Say hello to Lumi!</p>';
+      document.getElementById('lumi-triggers').innerHTML = `<p class="small muted">${trig.disclaimer}</p>`
+        + trig.insights.map(i => `<div>• <strong>${i.triggerName}</strong> (${i.occurrences}): ${i.detectedPattern} → ${i.suggestedResponse}</div>`).join('')
+        + trig.timetableInterventions.map(iv => `<div>⏰ <strong>${iv.timeSlot} (${iv.riskyActivity}):</strong> ${iv.suggestedRoutine}</div>`).join('')
+        + '<h4 style="margin-top:6px;">Social Refusal Scripts</h4>'
+        + trig.socialScripts.map(s => `<div class="small">— <strong>${s.scenario}:</strong> ${s.script}</div>`).join('');
+      document.getElementById('lumi-weekly').innerHTML = `<div>${weekly.narrativeSummary}</div><div><strong>Next week plan:</strong> ${weekly.nextWeekGentlePlan}</div><div class="small muted">${weekly.disclaimer}</div>`;
+    }
+
+    async function quickLumi(msg) { document.getElementById('lumi-input').value = msg; sendLumi(); }
+    async function sendLumi() {
+      const el = document.getElementById('lumi-input');
+      if (!el.value.trim()) return;
+      await api('/api/lumi/chat', 'POST', { message: el.value.trim() });
+      el.value = '';
+      loadLumi();
+    }
+
+    async function loadTimetable() {
+      const [evs, hbs] = await Promise.all([api('/api/timetable'), api('/api/habits')]);
+      document.getElementById('tt-list').innerHTML = evs.map(e =>
+        `<div class="list-item"><div><strong>${e.startTime.slice(0,5)}–${e.endTime.slice(0,5)}</strong> · ${e.title} [${e.category}]</div>
+         <div class="row"><button type="button" class="secondary" onclick='toggleTt(${JSON.stringify(e)})'>${e.completed ? 'Done ✓' : 'Complete'}</button>
+         <button type="button" class="secondary" onclick="shiftTt(${e.id}, '${e.startTime}', '${e.endTime}')">+30m</button>
+         <button type="button" class="danger" onclick="delTt(${e.id})">Delete</button></div></div>`
+      ).join('') || '<p class="muted">No routine blocks yet.</p>';
+      document.getElementById('hb-list').innerHTML = hbs.map(h =>
+        `<div class="list-item"><span>${h.title} · Streak: ${h.currentStreak}d</span>
+         <button type="button" class="${h.completedToday ? 'success' : 'secondary'}" onclick="doneHabit(${h.id})">${h.completedToday ? 'Completed 🌸' : 'Mark Done'}</button></div>`
+      ).join('') || '<p class="muted">Add a small daily habit above.</p>';
+    }
+
+    async function seedCollege() { await api('/api/timetable/seed-college', 'POST', {}); loadTimetable(); }
+    async function addTimetableEvent() {
+      await api('/api/timetable', 'POST', {
+        title: document.getElementById('tt-title').value, category: document.getElementById('tt-cat').value,
+        startTime: document.getElementById('tt-start').value + ':00', endTime: document.getElementById('tt-end').value + ':00',
+        recurring: true, completed: false, missed: false, reminderMinutesBefore: 10
+      });
+      document.getElementById('tt-title').value = '';
+      loadTimetable();
+    }
+    async function toggleTt(e) { await api(`/api/timetable/${e.id}`, 'PUT', { ...e, completed: !e.completed }); loadTimetable(); }
+    async function shiftTt(id, st, en) {
+      const add30 = t => { const [h, m] = t.split(':').map(Number); const tot = h * 60 + m + 30; return `${String(Math.floor(tot/60)%24).padStart(2,'0')}:${String(tot%60).padStart(2,'0')}:00`; };
+      await api(`/api/timetable/${id}/reschedule`, 'POST', { newStartTime: add30(st), newEndTime: add30(en) });
+      loadTimetable();
+    }
+    async function delTt(id) { await api(`/api/timetable/${id}`, 'DELETE'); loadTimetable(); }
+    async function addHabit() { const t = document.getElementById('hb-title').value.trim(); if (!t) return; await api('/api/habits', 'POST', { title: t, category: 'WELLNESS' }); document.getElementById('hb-title').value = ''; loadTimetable(); }
+    async function doneHabit(id) { await api(`/api/habits/${id}/complete`, 'POST', {}); loadTimetable(); }
+
+    async function loadJournal() {
+      const list = await api('/api/journal');
+      document.getElementById('jn-list').innerHTML = list.map(e =>
+        `<div class="list-item"><div><strong>${e.entryDate} · ${e.mood} · Anxiety ${e.anxietyLevel}/10</strong> ${e.excludeFromAi ? '🔒' : ''}<div class="muted small">${e.freeText || e.gratefulFor || ''}</div></div>
+         <button type="button" class="danger" onclick="delJournal(${e.id})">Delete</button></div>`
+      ).join('') || '<p class="muted">No journal entries yet.</p>';
+    }
+    async function saveJournal() {
+      await api('/api/journal', 'POST', {
+        mood: document.getElementById('jn-mood').value, anxietyLevel: Number(document.getElementById('jn-anx').value || 3),
+        experiencedCraving: document.getElementById('jn-crav').checked, smoked: document.getElementById('jn-smok').checked,
+        anxiousAbout: document.getElementById('jn-anx-about').value, beforeCraving: document.getElementById('jn-before').value,
+        whatHelpedResist: document.getElementById('jn-helped').value, gratefulFor: document.getElementById('jn-grateful').value,
+        improveTomorrow: document.getElementById('jn-improve').value, freeText: document.getElementById('jn-free').value,
+        excludeFromAi: document.getElementById('jn-priv').checked
+      });
+      document.getElementById('jn-msg').textContent = 'Journal saved ♡';
+      document.getElementById('jn-free').value = '';
+      loadJournal();
+    }
+    async function delJournal(id) { await api(`/api/journal/${id}`, 'DELETE'); loadJournal(); }
+
+    async function loadDiscover() {
+      const b = await api('/api/discover/daily?maxMinutes=' + document.getElementById('dc-mins').value);
+      const items = [b.newHobby, b.bookRecommendation, b.physicalActivity, b.creativeChallenge, b.learningChallenge, b.socialOrOutdoor];
+      document.getElementById('dc-cards').innerHTML = items.map(r =>
+        `<div class="card"><div class="small" style="color:#D88FB6;font-weight:700;">${r.category}</div><h4>${r.title}</h4><p class="muted small">${r.description}</p><div class="small muted">${r.timeMinutes} min · ${r.approximateCost} · ${r.difficulty}</div><div class="small muted">Why: ${r.whyRecommended}</div></div>`
+      ).join('');
+    }
+    async function surpriseMe() {
+      const r = await api('/api/discover/surprise?maxMinutes=' + document.getElementById('dc-mins').value);
+      const box = document.getElementById('dc-surprise');
+      box.classList.remove('hidden');
+      box.innerHTML = `<h3>Surprise Mission: ${r.title} ✨</h3><p>${r.description} (${r.timeMinutes} min · ${r.approximateCost})</p>`;
+    }
+    async function loadBooks() {
+      const books = await api('/api/books?query=' + encodeURIComponent(document.getElementById('bk-q').value || ''));
+      document.getElementById('bk-list').innerHTML = books.map(b =>
+        `<div class="list-item"><div style="flex:1;"><strong>${b.title}</strong> — ${b.author} <a href="${b.officialUrl}" target="_blank" rel="noopener">Official link</a><div class="small muted">${b.description}</div></div>
+         <div class="row"><input id="bk-p-${b.key}" type="number" min="0" max="100" value="${b.progressPercent}" style="width:80px;"><button type="button" class="secondary" onclick="saveBook('${b.key}')">Save %</button></div></div>`
+      ).join('');
+    }
+    async function saveBook(key) {
+      const p = Number(document.getElementById(`bk-p-${key}`).value || 0);
+      await api(`/api/books/${key}`, 'PUT', { progressPercent: p, personalNotes: '' });
+      loadBooks();
+    }
+
+    async function loadFitness() {
+      const s = await api('/api/wellness/summary');
+      document.getElementById('fit-stats').textContent = `Today: ${s.minutesToday} min · Sessions: ${s.totalSessions} · Avg stamina: ${s.averageStamina}/10`;
+      document.getElementById('fit-tip').textContent = s.gradualProgressionTip + ' ' + s.medicalDisclaimer;
+      document.getElementById('fit-catalog').innerHTML = s.catalog.map(w =>
+        `<div class="card"><div class="small" style="color:#D88FB6;font-weight:700;">${w.level} · ${w.durationRange}</div><h4>${w.title}</h4><p class="small muted">${w.guide}</p></div>`
+      ).join('');
+      document.getElementById('fit-logs').innerHTML = s.recentLogs.map(a =>
+        `<div class="list-item"><span>${a.activityDate} · ${a.title} (${a.category}, ${a.fitnessLevel}) · ${a.durationMinutes} min · Stamina ${a.perceivedStamina}/10</span></div>`
+      ).join('') || '<p class="muted">No workouts logged yet.</p>';
+    }
+    async function logWorkout() {
+      await api('/api/wellness/activities', 'POST', {
+        category: document.getElementById('fit-cat').value, fitnessLevel: document.getElementById('fit-lvl').value,
+        title: document.getElementById('fit-title').value, durationMinutes: Number(document.getElementById('fit-mins').value || 10),
+        steps: 0, energyLevel: 7, perceivedStamina: Number(document.getElementById('fit-stamina').value || 7)
+      });
+      document.getElementById('fit-msg').textContent = 'Session logged 🌸';
+      loadFitness();
+    }
+
+    async function loadNutrition() {
+      const n = await api('/api/nutrition/overview');
+      document.getElementById('nut-note').textContent = n.medicalClarification;
+      document.getElementById('nut-water').textContent = `${n.glassesToday} / ${n.dailyTargetGlasses} glasses today (${n.millilitersToday} ml)`;
+      document.getElementById('nut-bar').style.width = `${Math.min(100, (n.glassesToday / Math.max(1, n.dailyTargetGlasses)) * 100)}%`;
+      document.getElementById('nut-items').innerHTML = [...n.healthyDrinks, ...n.balancedMeals].map(i =>
+        `<div class="card"><div class="small" style="color:#D88FB6;font-weight:700;">${i.category} · ${i.benefit}</div><h4>${i.title}</h4><p class="small muted">${i.details}</p></div>`
+      ).join('');
+      document.getElementById('nut-grocery').innerHTML = n.simpleGroceryList.map(g => `<div>• ${g}</div>`).join('');
+    }
+    async function logWater(drink) { await api('/api/nutrition/hydration', 'POST', { glasses: 1, drinkName: drink }); loadNutrition(); }
+
+    async function loadSavings() {
+      const s = await api('/api/savings/summary');
+      const c = s.currencySymbol;
+      document.getElementById('sv-day').textContent = c + Math.round(s.dailySavings);
+      document.getElementById('sv-week').textContent = c + Math.round(s.weeklySavings);
+      document.getElementById('sv-month').textContent = c + Math.round(s.monthlySavings);
+      document.getElementById('sv-total').textContent = c + Math.round(s.totalEstimatedSavings);
+      document.getElementById('gl-list').innerHTML = s.goals.map(g =>
+        `<div class="list-item"><div style="flex:1;"><strong>${g.title}</strong> · Target ${c}${Math.round(g.targetAmount)} (${Math.round(g.progressPercent)}%)<div class="bar-track" style="margin-top:6px;"><div class="bar-fill" style="width:${g.progressPercent}%;"></div></div></div>
+         <div class="row"><button type="button" class="${g.redeemed ? 'success' : 'primary'}" ${!g.unlocked || g.redeemed ? 'disabled' : ''} onclick="redeemGoal(${g.id})">${g.redeemed ? 'Redeemed 🌸' : (g.unlocked ? 'Redeem!' : 'Locked')}</button><button type="button" class="danger" onclick="delGoal(${g.id})">Delete</button></div></div>`
+      ).join('') || '<p class="muted">Add a personal savings reward goal above.</p>';
+    }
+    async function runCalc() {
+      const r = await api(`/api/savings/calculator?dailyCigarettes=${document.getElementById('calc-cigs').value}&pricePerCigarette=${document.getElementById('calc-price').value}`);
+      document.getElementById('calc-out').textContent = `Daily ₹${Math.round(r.dailyCost)} · Weekly ₹${Math.round(r.weeklyCost)} · Monthly ₹${Math.round(r.monthlyCost)} · Yearly ₹${Math.round(r.yearlyCost)}`;
+    }
+    async function addGoal() { await api('/api/savings/goals', 'POST', { title: document.getElementById('gl-title').value, targetAmount: Number(document.getElementById('gl-amt').value) }); document.getElementById('gl-title').value = ''; loadSavings(); }
+    async function redeemGoal(id) { await api(`/api/savings/goals/${id}/redeem`, 'POST', {}); loadSavings(); }
+    async function delGoal(id) { await api(`/api/savings/goals/${id}`, 'DELETE'); loadSavings(); }
+
+    async function loadAchievements() {
+      const a = await api('/api/achievements');
+      document.getElementById('ach-summary').textContent = `Unlocked ${a.unlockedCount} of ${a.totalCount} milestones`;
+      document.getElementById('ach-note').textContent = a.supportiveNote;
+      document.getElementById('ach-grid').innerHTML = a.badges.map(b =>
+        `<div class="card ${b.unlocked ? 'pink' : ''}"><h4>${b.title}</h4><p class="small muted">${b.description}</p><span class="pill ${b.unlocked ? 'pill-free' : 'pill-nodata'}">${b.unlocked ? 'Unlocked 🌸' : 'In Progress'}</span></div>`
+      ).join('');
+    }
+
+    async function loadAnalytics() {
+      const days = document.getElementById('an-days').value;
+      const a = await api(`/api/reports/analytics?days=${days}`);
+      document.getElementById('an-summary').textContent = `Smoke-free days: ${a.smokeFreeDays} · Smoked: ${a.totalCigarettesSmoked} · Avoided: ${a.totalCigarettesAvoided} · Saved: ${a.currencySymbol}${Math.round(a.totalEstimatedMoneySaved)} · Cravings resisted: ${a.cravingsResisted}/${a.cravingsLogged}`;
+      document.getElementById('an-series').innerHTML = a.dailySeries.map(d =>
+        `<div class="list-item"><span>${d.date} · Smoked: ${d.cigarettesSmoked} · Avoided: ${d.cigarettesAvoided} · Saved: ${a.currencySymbol}${Math.round(d.estimatedMoneySaved)}</span><span class="${pillClass(d.status)}">${d.status.replace('_',' ')}</span></div>`
+      ).join('') || '<p class="muted">No data in this window.</p>';
+      const tr = Object.entries(a.triggerFrequency || {}).map(([k,v]) => `<div>Trigger · ${k}: ${v}</div>`).join('');
+      const md = Object.entries(a.moodFrequency || {}).map(([k,v]) => `<div>Mood · ${k}: ${v}</div>`).join('');
+      document.getElementById('an-freq').innerHTML = (tr + md) || '<p class="muted">No triggers or moods logged yet.</p>';
+    }
+
+    async function loadSettings() {
+      const [prof, np, cal, priv] = await Promise.all([api('/api/profile'), api('/api/notifications/preferences'), api('/api/calendar/status'), api('/api/privacy/settings')]);
+      const u = prof.user;
+      document.getElementById('st-name').value = u.name || '';
+      document.getElementById('st-age').value = u.age || '';
+      document.getElementById('st-occ').value = u.occupation || '';
+      document.getElementById('st-routine').value = u.dailyRoutine || 'College';
+      document.getElementById('st-trig').value = u.triggers || '';
+      document.getElementById('st-traits').value = u.personalityTraits || '';
+      document.getElementById('st-int').value = u.interests || '';
+      document.getElementById('st-goals').value = u.goals || '';
+      document.getElementById('st-ai').checked = u.aiConsentGranted;
+
+      document.getElementById('nf-water').checked = np.waterEnabled;
+      document.getElementById('nf-journal').checked = np.journalingEnabled;
+      document.getElementById('nf-ex').checked = np.exerciseEnabled;
+      document.getElementById('nf-crav').checked = np.cravingRiskEnabled;
+      document.getElementById('nf-sleep').checked = np.sleepEnabled;
+      document.getElementById('nf-qs').value = np.quietHoursStart.slice(0,5);
+      document.getElementById('nf-qe').value = np.quietHoursEnd.slice(0,5);
+
+      document.getElementById('cal-status').textContent = cal.connected ? 'Google Calendar connected: ' + cal.connectedEmail : 'Google Calendar OAuth optional — use Export .ics in Analytics anytime.';
+      document.getElementById('pr-local').checked = priv.localOnlyMode;
+      document.getElementById('pr-msg').textContent = priv.pinEnabled ? 'Private PIN is enabled.' : 'No PIN set.';
+    }
+
+    async function saveProfileSettings() {
+      await api('/api/profile', 'PUT', {
+        name: document.getElementById('st-name').value, age: Number(document.getElementById('st-age').value) || null,
+        occupation: document.getElementById('st-occ').value, dailyRoutine: document.getElementById('st-routine').value,
+        preferredLanguage: 'English', triggers: document.getElementById('st-trig').value,
+        personalityTraits: document.getElementById('st-traits').value, interests: document.getElementById('st-int').value,
+        goals: document.getElementById('st-goals').value, aiConsentGranted: document.getElementById('st-ai').checked, darkModeEnabled: false
+      });
+      document.getElementById('st-msg').textContent = 'Profile saved!';
+    }
+    async function saveNotifs() {
+      await api('/api/notifications/preferences', 'PUT', {
+        journalingEnabled: document.getElementById('nf-journal').checked, waterEnabled: document.getElementById('nf-water').checked,
+        exerciseEnabled: document.getElementById('nf-ex').checked, meditationEnabled: true, timetableEnabled: true,
+        sleepEnabled: document.getElementById('nf-sleep').checked, cravingRiskEnabled: document.getElementById('nf-crav').checked,
+        dailyCheckInEnabled: true, waterFrequencyMinutes: 120,
+        quietHoursStart: document.getElementById('nf-qs').value + ':00', quietHoursEnd: document.getElementById('nf-qe').value + ':00'
+      });
+      document.getElementById('nf-list').innerHTML = '<div class="muted">Notification preferences saved!</div>';
+    }
+    async function genSmartNotifs() {
+      const list = await api('/api/notifications/generate-smart', 'POST', {});
+      document.getElementById('nf-list').innerHTML = list.map(r => `<div class="small">• [${r.scheduledTime}] ${r.message}</div>`).join('');
+    }
+    async function savePrivacy() {
+      const res = await api('/api/privacy/settings', 'PUT', { localOnlyMode: document.getElementById('pr-local').checked, newPin: document.getElementById('pr-pin').value, clearPin: false });
+      document.getElementById('pr-pin').value = '';
+      document.getElementById('pr-msg').textContent = `Saved! Local-only: ${res.localOnlyMode}, PIN enabled: ${res.pinEnabled}`;
+    }
+    async function deleteAccount() {
+      if (!confirm('Delete your Quitter account and all stored data permanently?')) return;
+      await api('/api/privacy/account', 'DELETE');
+      signOut();
+    }
+
+    async function openSupport() {
+      document.getElementById('support-dialog').showModal();
+      const s = await api('/api/support/resources');
+      document.getElementById('support-body').innerHTML = `<p>${s.guidanceNote}</p>` +
+        s.resources.map(r => `<p><strong>${r.title}</strong> (${r.phoneOrTiming})<br>${r.description}</p>`).join('');
+    }
+    function openEmergency() {
+      seconds = 300;
+      document.getElementById('timer-display').textContent = '05:00';
+      document.getElementById('cr-suggest').textContent = '';
+      document.getElementById('craving-dialog').showModal();
+    }
+    async function startCravingTimer() {
+      clearInterval(timerId);
+      const started = await api('/api/cravings', 'POST', {
+        initialIntensity: Number(document.getElementById('cr-before').value || 7),
+        triggerType: document.getElementById('cr-trig').value, timerDurationSeconds: 300, roundNumber: 1
+      });
+      activeCravingId = started.id;
+      document.getElementById('cr-suggest').textContent = 'Try now: ' + started.recommendedNextStep;
+      timerId = setInterval(() => {
+        if (seconds > 0) {
+          seconds--;
+          document.getElementById('timer-display').textContent = `${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;
+        }
+      }, 1000);
+    }
+    async function finishCravingPassed() {
+      clearInterval(timerId);
+      if (activeCravingId) await api(`/api/cravings/${activeCravingId}/complete`, 'PUT', { postTimerIntensity: 2, cravingPassed: true });
+      document.getElementById('craving-dialog').close();
+      loadHome();
+    }
+
+    if (token) enterApp();
   </script>
 </body>
 </html>

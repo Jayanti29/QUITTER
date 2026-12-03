@@ -6,6 +6,7 @@ import com.quitter.desktop.service.QuitterApiClient;
 import com.quitter.desktop.ui.MainShellView;
 import com.quitter.desktop.ui.OnboardingWizardView;
 import com.quitter.desktop.ui.QuitterTheme;
+import com.quitter.desktop.ui.QuitterTheme.ThemeMode;
 import com.quitter.desktop.ui.WelcomeView;
 import javafx.application.Application;
 import javafx.scene.Parent;
@@ -17,7 +18,6 @@ public class QuitterDesktopApp extends Application {
     private Stage primaryStage;
     private Scene scene;
     private QuitterApiClient apiClient;
-    private boolean darkMode = false;
     private String currentUserName = "Friend";
 
     @Override
@@ -27,8 +27,8 @@ public class QuitterDesktopApp extends Application {
         this.apiClient = new QuitterApiClient(baseUrl);
 
         stage.setTitle("Quitter · A little better, every single day");
-        stage.setMinWidth(980);
-        stage.setMinHeight(660);
+        stage.setMinWidth(860);
+        stage.setMinHeight(600);
 
         showWelcome();
         stage.show();
@@ -37,10 +37,9 @@ public class QuitterDesktopApp extends Application {
     private void showWelcome() {
         WelcomeView welcome = new WelcomeView(
                 apiClient,
-                darkMode,
                 this::showOnboarding,
                 this::handleAuthSuccess,
-                this::toggleDarkMode
+                this::onThemeModeChanged
         );
         setRoot(welcome);
     }
@@ -48,7 +47,7 @@ public class QuitterDesktopApp extends Application {
     private void showOnboarding() {
         OnboardingWizardView wizard = new OnboardingWizardView(
                 apiClient,
-                darkMode,
+                QuitterTheme.isEffectiveDark(),
                 this::showWelcome,
                 this::handleOnboardingComplete
         );
@@ -57,17 +56,14 @@ public class QuitterDesktopApp extends Application {
 
     private void handleAuthSuccess(AuthResponse auth) {
         this.currentUserName = auth.user().name();
-        this.darkMode = auth.user().darkModeEnabled();
-        if (auth.user().onboardingCompleted()) {
-            showMainShell();
-        } else {
-            showMainShell();
+        if (QuitterTheme.getMode() != ThemeMode.SYSTEM && auth.user().darkModeEnabled() != QuitterTheme.isEffectiveDark()) {
+            QuitterTheme.setMode(auth.user().darkModeEnabled() ? ThemeMode.DARK : ThemeMode.LIGHT);
         }
+        showMainShell();
     }
 
     private void handleOnboardingComplete(ProfileResponse profile) {
         this.currentUserName = profile.user().name();
-        this.darkMode = profile.user().darkModeEnabled();
         showMainShell();
     }
 
@@ -75,16 +71,14 @@ public class QuitterDesktopApp extends Application {
         MainShellView shell = new MainShellView(
                 apiClient,
                 currentUserName,
-                darkMode,
-                this::toggleDarkMode,
+                this::onThemeModeChanged,
                 this::showWelcome
         );
         setRoot(shell);
     }
 
-    private void toggleDarkMode(boolean enabled) {
-        this.darkMode = enabled;
-        QuitterTheme.apply(scene, darkMode);
+    private void onThemeModeChanged(ThemeMode mode) {
+        QuitterTheme.apply(scene, mode);
     }
 
     private void setRoot(Parent root) {
@@ -94,7 +88,7 @@ public class QuitterDesktopApp extends Application {
         } else {
             scene.setRoot(root);
         }
-        QuitterTheme.apply(scene, darkMode);
+        QuitterTheme.apply(scene);
     }
 
     public static void main(String[] args) {
