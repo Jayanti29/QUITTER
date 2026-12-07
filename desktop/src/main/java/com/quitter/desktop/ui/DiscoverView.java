@@ -61,17 +61,18 @@ public class DiscoverView extends ScrollPane {
 
         VBox bookSection = new VBox(10);
         bookSection.getStyleClass().add("card-lavender");
-        Label bTitle = new Label("Book Recommendation Library (Verified Links & Reading Progress)");
-        bTitle.getStyleClass().add("card-title");
         bookSearchField.setPromptText("Search books by title, author, or category...");
         Button searchBtn = new Button("Search Books");
         searchBtn.getStyleClass().add("secondary-btn");
         searchBtn.setOnAction(e -> refreshBooks());
         HBox searchRow = new HBox(10, bookSearchField, searchBtn);
         HBox.setHgrow(bookSearchField, Priority.ALWAYS);
-        bookSection.getChildren().addAll(bTitle, searchRow, booksListBox);
+        bookSection.getChildren().addAll(searchRow, booksListBox);
 
-        rootBox.getChildren().addAll(title, sub, controls, surpriseBox, cardsPane, bookSection);
+        TitledPane booksAccordion = new TitledPane("Book Recommendation Library", bookSection);
+        booksAccordion.setExpanded(false);
+
+        rootBox.getChildren().addAll(title, sub, controls, surpriseBox, cardsPane, booksAccordion);
     }
 
     public final void refresh() {

@@ -52,10 +52,10 @@ public class OnboardingWizardView extends StackPane {
 
     // Step 3 fields
     private final ToggleGroup cigBracketGroup = new ToggleGroup();
-    private final TextField exactDailyField = new TextField("5");
-    private final TextField pricePerCigField = new TextField("20");
-    private final TextField yearsSmokingField = new TextField("2");
-    private final TextField approachField = new TextField("Gradual & Mindful");
+    private final TextField exactDailyField = new TextField();
+    private final TextField pricePerCigField = new TextField();
+    private final TextField yearsSmokingField = new TextField();
+    private final TextField approachField = new TextField();
     private final DatePicker quitDatePicker = new DatePicker(LocalDate.now());
     private final List<ToggleButton> triggerChips = new ArrayList<>();
 
@@ -113,12 +113,16 @@ public class OnboardingWizardView extends StackPane {
     }
 
     private void initControls() {
-        nameField.setPromptText("What should we call you? (e.g. Jayanti)");
+        nameField.setPromptText("What should we call you?");
         emailField.setPromptText("Email address");
         passwordField.setPromptText("Create a password (min 6 characters)");
 
         ageField.setPromptText("Enter your age");
-        occupationField.setPromptText("Student / Software Engineer / Designer...");
+        occupationField.setPromptText("Student / Work / Other");
+        exactDailyField.setPromptText("Cigarettes per day");
+        pricePerCigField.setPromptText("Price per cigarette (₹)");
+        yearsSmokingField.setPromptText("Years smoking (optional)");
+        approachField.setPromptText("e.g. Gradual & Mindful");
         routineBox.getItems().addAll("College", "Work", "Both", "Other");
         routineBox.setValue("College");
 

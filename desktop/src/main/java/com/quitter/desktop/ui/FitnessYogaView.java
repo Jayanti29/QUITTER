@@ -26,9 +26,9 @@ public class FitnessYogaView extends ScrollPane {
 
     private final ComboBox<String> catBox = new ComboBox<>();
     private final ComboBox<String> logLevelBox = new ComboBox<>();
-    private final TextField titleField = new TextField("Morning Yoga Flow");
-    private final TextField durationField = new TextField("10");
-    private final TextField stepsField = new TextField("0");
+    private final TextField titleField = new TextField();
+    private final TextField durationField = new TextField();
+    private final TextField stepsField = new TextField();
     private final Slider energySlider = new Slider(1, 10, 7);
     private final Slider staminaSlider = new Slider(1, 10, 7);
     private final Label statusLabel = new Label();
@@ -63,6 +63,9 @@ public class FitnessYogaView extends ScrollPane {
         catBox.setValue("YOGA");
         logLevelBox.getItems().addAll("BEGINNER", "INTERMEDIATE", "ADVANCED");
         logLevelBox.setValue("BEGINNER");
+        titleField.setPromptText("Session name");
+        durationField.setPromptText("Minutes");
+        stepsField.setPromptText("Steps (optional)");
 
         GridPane grid = new GridPane();
         grid.setHgap(12);
@@ -85,10 +88,11 @@ public class FitnessYogaView extends ScrollPane {
 
         logCard.getChildren().addAll(lTitle, grid, saveBtn, statusLabel);
 
-        Label catTitle = new Label("Guided Routines by Level");
-        catTitle.getStyleClass().add("card-title");
-        FlowPane filterRow = new FlowPane(10, 8, catTitle, new Label("Filter:"), levelFilter);
+        FlowPane filterRow = new FlowPane(10, 8, new Label("Filter level:"), levelFilter);
         filterRow.setAlignment(Pos.CENTER_LEFT);
+        VBox catalogWrap = new VBox(10, filterRow, catalogPane);
+        TitledPane catalogAccordion = new TitledPane("Guided Routines by Level", catalogWrap);
+        catalogAccordion.setExpanded(false);
 
         VBox histCard = new VBox(8);
         histCard.getStyleClass().add("card");
@@ -96,7 +100,7 @@ public class FitnessYogaView extends ScrollPane {
         hTitle.getStyleClass().add("card-title");
         histCard.getChildren().addAll(hTitle, historyBox);
 
-        rootBox.getChildren().addAll(title, statsLabel, tipLabel, logCard, filterRow, catalogPane, histCard);
+        rootBox.getChildren().addAll(title, statsLabel, logCard, catalogAccordion, histCard, tipLabel);
     }
 
     public final void refresh() {
@@ -159,16 +163,34 @@ public class FitnessYogaView extends ScrollPane {
     }
 
     private void saveSession() {
-        int mins = Integer.parseInt(durationField.getText().trim());
-        int steps = Integer.parseInt(stepsField.getText().trim());
+        String sessionTitle = titleField.getText().trim();
+        if (sessionTitle.isEmpty()) {
+            statusLabel.setText("Please enter a session name or pick a routine below.");
+            return;
+        }
+        int mins;
+        int steps = 0;
+        try {
+            mins = Math.max(1, Integer.parseInt(durationField.getText().trim()));
+            if (!stepsField.getText().isBlank()) {
+                steps = Math.max(0, Integer.parseInt(stepsField.getText().trim()));
+            }
+        } catch (NumberFormatException ex) {
+            statusLabel.setText("Please enter valid numbers for minutes and steps.");
+            return;
+        }
+        int finalSteps = steps;
         Thread.startVirtualThread(() -> {
             try {
                 apiClient.logActivity(new LogActivityRequest(
                         LocalDate.now(), catBox.getValue(), logLevelBox.getValue(),
-                        titleField.getText().trim(), mins, steps,
+                        sessionTitle, mins, finalSteps,
                         (int) Math.round(energySlider.getValue()),
                         (int) Math.round(staminaSlider.getValue())));
                 Platform.runLater(() -> {
+                    titleField.clear();
+                    durationField.clear();
+                    stepsField.clear();
                     statusLabel.setText("Session logged! Your consistency is growing 🌸");
                     refresh();
                     onActivityLogged.run();

@@ -19,10 +19,14 @@ import java.util.*;
 /**
  * Trigger Intelligence Engine:
  * Correlates smoking times, cravings, non-excluded journal entries, and timetable breaks
- * to surface supportive patterns and replacement routines without assuming causation from correlation.
+ * into concise, supportive suggestions without assuming causation from correlation.
  */
 @Service
 public class TriggerIntelligenceService {
+
+    private static final Set<String> IGNORED_TRIGGERS = Set.of(
+            "smoke-free check-in", "quick add", "unspecified", "unspecified moment", "corrected entry", "other"
+    );
 
     public record TriggerInsightDto(
             String triggerName,
@@ -78,37 +82,43 @@ public class TriggerIntelligenceService {
 
         for (SmokingLog log : smokingLogs) {
             if (log.isSmoked()) {
-                String reason = normalizeTrigger(log.getTriggerReason());
-                triggerCounts.merge(reason, 1, Integer::sum);
                 hourCounts.merge(log.getEventTime().getHour(), 1, Integer::sum);
+                String reason = normalizeTrigger(log.getTriggerReason());
+                if (reason != null) {
+                    triggerCounts.merge(reason, 1, Integer::sum);
+                }
             }
         }
         for (CravingLog c : cravings) {
             String reason = normalizeTrigger(c.getTriggerType());
-            triggerCounts.merge(reason, 1, Integer::sum);
+            if (reason != null) {
+                triggerCounts.merge(reason, 1, Integer::sum);
+            }
         }
         for (JournalEntry j : journals) {
-            if (j.isExperiencedCraving() && j.getBeforeCraving() != null && !j.getBeforeCraving().isBlank()) {
-                triggerCounts.merge(normalizeTrigger(j.getBeforeCraving()), 1, Integer::sum);
+            if (j.isExperiencedCraving()) {
+                String reason = normalizeTrigger(j.getBeforeCraving());
+                if (reason != null) {
+                    triggerCounts.merge(reason, 1, Integer::sum);
+                }
             }
         }
 
-        // Seed from user's onboarding triggers if no logs exist yet
         if (triggerCounts.isEmpty() && user.getTriggers() != null && !user.getTriggers().isBlank()) {
             for (String t : user.getTriggers().split(",")) {
-                if (!t.isBlank()) {
-                    triggerCounts.put(t.trim(), 0);
+                String clean = normalizeTrigger(t);
+                if (clean != null) {
+                    triggerCounts.put(clean, 0);
                 }
             }
         }
 
         List<TriggerInsightDto> insights = triggerCounts.entrySet().stream()
                 .sorted((a, b) -> Integer.compare(b.getValue(), a.getValue()))
-                .limit(5)
+                .limit(3)
                 .map(entry -> buildInsight(entry.getKey(), entry.getValue()))
                 .toList();
 
-        // Persist latest insight summary
         if (!insights.isEmpty()) {
             TriggerInsightDto top = insights.getFirst();
             AIInsight saved = new AIInsight();
@@ -122,13 +132,13 @@ public class TriggerIntelligenceService {
 
         List<TimetableInterventionDto> interventions = buildTimetableInterventions(events, smokingLogs, hourCounts);
         List<SocialRefusalScript> scripts = List.of(
-                new SocialRefusalScript("Friends offer a cigarette on break", "\"I'm taking a break from smoking right now — grab a tea with me instead?\""),
-                new SocialRefusalScript("Post-lunch group smoke", "\"I'm doing a quick 5-minute walk after lunch to clear my head — catch you in a bit!\""),
-                new SocialRefusalScript("Stressful social gathering", "\"I'm good, thanks! Trying to protect my stamina this week.\"")
+                new SocialRefusalScript("Friends on a break", "\"Taking a break from smoking — grab a tea with me?\""),
+                new SocialRefusalScript("After lunch", "\"Going for a quick 5-min walk — catch you in a bit!\""),
+                new SocialRefusalScript("Social pressure", "\"I'm good, thanks! Protecting my stamina this week.\"")
         );
 
         return new TriggerAnalysisBundle(
-                "Note: Trigger patterns highlight observed correlations in your logs and non-excluded journal entries. They are supportive suggestions, not psychological or medical diagnoses.",
+                "Based on observed patterns in your logs — supportive suggestions only, not a diagnosis.",
                 insights,
                 interventions,
                 scripts
@@ -137,15 +147,15 @@ public class TriggerIntelligenceService {
 
     private TriggerInsightDto buildInsight(String trigger, int count) {
         String evidence = count > 0
-                ? String.format("Observed %d time(s) across your smoking logs, craving checks, and journal reflections.", count)
-                : "Selected in your personal trigger profile during onboarding.";
+                ? String.format("Logged %d time(s)", count)
+                : "From onboarding profile";
         String pattern = switch (trigger.toLowerCase()) {
-            case "after meals" -> "Repeated smoking or cravings soon after meals (such as lunch breaks).";
-            case "when bored", "boredom" -> "Urges appear during unscheduled gaps or low-stimulation moments.";
-            case "during anxiety", "anxiety", "stressed", "stress" -> "Cravings correlate with anxious or high-pressure moments.";
-            case "while studying", "studying" -> "Urges surface during study breaks or mental fatigue.";
-            case "with friends", "social pressure" -> "Social breaks with peers often cue smoking habits.";
-            default -> "Noticed around '" + trigger + "' moments.";
+            case "after meals" -> "Urges appear soon after meals.";
+            case "when bored", "boredom" -> "Urges appear during unscheduled gaps.";
+            case "during anxiety", "anxiety", "stressed", "stress" -> "Cravings appear around stressful moments.";
+            case "while studying", "studying" -> "Urges surface during study breaks.";
+            case "with friends", "social pressure" -> "Social breaks often cue cravings.";
+            default -> "Observed around " + trigger + ".";
         };
         String response = CravingController.suggestForTrigger(trigger);
         return new TriggerInsightDto(trigger, count, pattern, evidence, response);
@@ -163,12 +173,10 @@ public class TriggerIntelligenceService {
                     .anyMatch(e -> e.getKey() >= startHr && e.getKey() <= endHr && e.getValue() > 0);
             if (overlapsRisk || "MEAL".equalsIgnoreCase(ev.getCategory()) || "BREAK".equalsIgnoreCase(ev.getCategory())) {
                 LocalTime t1 = ev.getStartTime();
-                LocalTime t2 = t1.plusMinutes(10);
-                LocalTime t3 = t1.plusMinutes(15);
-                LocalTime t4 = t1.plusMinutes(20);
-                String plan = String.format("%s: %s · %s: 5-min walk · %s: Listen to music or hydrate · %s: Return refreshed",
-                        t1, ev.getTitle(), t2, t3, t4);
-                list.add(new TimetableInterventionDto(t1 + " – " + ev.getEndTime(), ev.getTitle(), plan));
+                String plan = String.format("%s %s · %s 5-min walk · %s music/water",
+                        t1, ev.getTitle(), t1.plusMinutes(10), t1.plusMinutes(15));
+                list.add(new TimetableInterventionDto(t1 + "–" + ev.getEndTime(), ev.getTitle(), plan));
+                if (list.size() >= 2) break;
             }
         }
         if (list.isEmpty() && logs.stream().anyMatch(SmokingLog::isSmoked)) {
@@ -178,15 +186,19 @@ public class TriggerIntelligenceService {
                     .orElse(13);
             LocalTime t = LocalTime.of(peakHour, 0);
             list.add(new TimetableInterventionDto(
-                    t + " window",
-                    "Most frequent smoking hour",
-                    t + ": Hydrate · " + t.plusMinutes(10) + ": 5-minute walk · " + t.plusMinutes(15) + ": Music or lemon water"));
+                    t.toString(),
+                    "Peak smoking hour",
+                    t + " Hydrate · " + t.plusMinutes(10) + " 5-min walk · " + t.plusMinutes(15) + " music"));
         }
         return list;
     }
 
     private String normalizeTrigger(String raw) {
-        if (raw == null || raw.isBlank()) return "Unspecified moment";
-        return raw.trim();
+        if (raw == null) return null;
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty() || IGNORED_TRIGGERS.contains(trimmed.toLowerCase())) {
+            return null;
+        }
+        return trimmed;
     }
 }

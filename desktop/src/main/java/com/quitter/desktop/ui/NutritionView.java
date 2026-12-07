@@ -61,13 +61,14 @@ public class NutritionView extends ScrollPane {
         Label mealsTitle = new Label("Balanced Indian Meals & Fruit Options");
         mealsTitle.getStyleClass().add("card-title");
 
-        VBox groceryCard = new VBox(8);
-        groceryCard.getStyleClass().add("card");
-        Label gTitle = new Label("Simple Grocery List");
-        gTitle.getStyleClass().add("card-title");
-        groceryCard.getChildren().addAll(gTitle, groceryBox);
+        TitledPane groceryPane = new TitledPane("Simple Grocery List", groceryBox);
+        groceryPane.setExpanded(false);
 
-        rootBox.getChildren().addAll(title, noteLabel, waterCard, drinksTitle, drinksPane, mealsTitle, mealsPane, groceryCard);
+        TitledPane ideasPane = new TitledPane("Hydrating Drinks & Balanced Indian Meals",
+                new VBox(12, drinksTitle, drinksPane, mealsTitle, mealsPane));
+        ideasPane.setExpanded(false);
+
+        rootBox.getChildren().addAll(title, waterCard, ideasPane, groceryPane, noteLabel);
     }
 
     public final void refresh() {

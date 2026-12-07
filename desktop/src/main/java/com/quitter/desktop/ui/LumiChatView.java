@@ -11,12 +11,12 @@ import javafx.scene.layout.*;
 import java.util.List;
 
 /**
- * Talk to Lumi + Trigger Intelligence Engine + Social Trigger Refusal Planner + Weekly AI Report.
+ * Clean, uncluttered Talk to Lumi view with expandable Trigger Patterns & Weekly Insights.
  */
 public class LumiChatView extends ScrollPane {
 
     private final QuitterApiClient apiClient;
-    private final VBox rootBox = new VBox(18);
+    private final VBox rootBox = new VBox(16);
     private final VBox messagesBox = new VBox(10);
     private final TextField inputField = new TextField();
     private final Button sendBtn = new Button("Send ♡");
@@ -36,18 +36,16 @@ public class LumiChatView extends ScrollPane {
     private void buildLayout() {
         Label title = new Label("Talk to Lumi ✨");
         title.getStyleClass().add("section-title");
-        Label sub = new Label("Your gentle AI wellness companion — never judges relapses and never diagnoses medical conditions.");
-        sub.setWrapText(true);
+        Label sub = new Label("Your calm, judgment-free companion.");
         sub.getStyleClass().add("muted-label");
 
-        // Chat card
         VBox chatCard = new VBox(12);
         chatCard.getStyleClass().add("card");
         ScrollPane chatScroll = new ScrollPane(messagesBox);
         chatScroll.setFitToWidth(true);
-        chatScroll.setPrefHeight(240);
+        chatScroll.setPrefHeight(280);
 
-        inputField.setPromptText("Tell Lumi how you feel (e.g. 'I feel bored after lunch' or 'I smoked today')...");
+        inputField.setPromptText("Tell Lumi how you feel...");
         inputField.setOnAction(e -> sendMessage());
         sendBtn.getStyleClass().add("primary-btn");
         sendBtn.setOnAction(e -> sendMessage());
@@ -67,21 +65,15 @@ public class LumiChatView extends ScrollPane {
         HBox.setHgrow(inputField, Priority.ALWAYS);
         chatCard.getChildren().addAll(chatScroll, quickPrompts, inputRow);
 
-        // Trigger Intelligence card
-        VBox triggerCard = new VBox(10);
-        triggerCard.getStyleClass().add("card-lavender");
-        Label tTitle = new Label("Trigger Intelligence Engine & Social Refusal Planner");
-        tTitle.getStyleClass().add("card-title");
-        triggerCard.getChildren().addAll(tTitle, triggersBox);
+        TitledPane triggerPane = new TitledPane("Trigger Patterns & Social Refusal Scripts", triggersBox);
+        triggerPane.setExpanded(false);
+        triggerPane.getStyleClass().add("card-lavender");
 
-        // Weekly AI Report card
-        VBox reportCard = new VBox(10);
-        reportCard.getStyleClass().add("card-pink");
-        Label rTitle = new Label("Weekly AI Insights & Next Week's Gentle Plan");
-        rTitle.getStyleClass().add("card-title");
-        reportCard.getChildren().addAll(rTitle, weeklyReportBox);
+        TitledPane weeklyPane = new TitledPane("Weekly AI Summary", weeklyReportBox);
+        weeklyPane.setExpanded(false);
+        weeklyPane.getStyleClass().add("card-pink");
 
-        rootBox.getChildren().addAll(title, sub, chatCard, triggerCard, reportCard);
+        rootBox.getChildren().addAll(title, sub, chatCard, triggerPane, weeklyPane);
     }
 
     public final void refresh() {
@@ -104,7 +96,7 @@ public class LumiChatView extends ScrollPane {
     private void renderMessages(List<ChatMessageDto> history) {
         messagesBox.getChildren().clear();
         if (history.isEmpty()) {
-            Label intro = new Label("Lumi: Hi there! 🌷 Tell me whenever you feel bored, stressed, or just want a calm check-in.");
+            Label intro = new Label("Lumi: Hi! 🌷 Tell me whenever you feel bored, stressed, or just want a calm check-in.");
             intro.setWrapText(true);
             intro.getStyleClass().add("card-lavender");
             messagesBox.getChildren().add(intro);
@@ -123,50 +115,52 @@ public class LumiChatView extends ScrollPane {
 
     private void renderTriggers(TriggerAnalysisBundle bundle) {
         triggersBox.getChildren().clear();
-        Label disc = new Label(bundle.disclaimer());
-        disc.setWrapText(true);
-        disc.getStyleClass().add("muted-label");
-        triggersBox.getChildren().add(disc);
-
-        for (TriggerInsightDto ins : bundle.insights()) {
-            Label l = new Label(String.format("• %s (%d log(s)): %s → Try: %s",
-                    ins.triggerName(), ins.occurrences(), ins.detectedPattern(), ins.suggestedResponse()));
-            l.setWrapText(true);
-            triggersBox.getChildren().add(l);
+        if (bundle.insights().isEmpty()) {
+            Label empty = new Label("Log a few entries to unlock personalized trigger patterns.");
+            empty.getStyleClass().add("muted-label");
+            triggersBox.getChildren().add(empty);
+        } else {
+            for (TriggerInsightDto ins : bundle.insights()) {
+                Label l = new Label(String.format("• %s (%d): %s", ins.triggerName(), ins.occurrences(), ins.suggestedResponse()));
+                l.setWrapText(true);
+                triggersBox.getChildren().add(l);
+            }
         }
-        for (TimetableInterventionDto iv : bundle.timetableInterventions()) {
-            Label l = new Label(String.format("⏰ Timetable Risk Window (%s · %s): %s",
-                    iv.timeSlot(), iv.riskyActivity(), iv.suggestedRoutine()));
+        if (!bundle.timetableInterventions().isEmpty()) {
+            TimetableInterventionDto iv = bundle.timetableInterventions().getFirst();
+            Label l = new Label("⏰ " + iv.timeSlot() + ": " + iv.suggestedRoutine());
             l.setWrapText(true);
             l.setStyle("-fx-font-weight: bold;");
             triggersBox.getChildren().add(l);
         }
-        Label socialHdr = new Label("Social Trigger Refusal Scripts:");
-        socialHdr.setStyle("-fx-font-weight: bold; -fx-padding: 6 0 0 0;");
+        Label socialHdr = new Label("Refusal Scripts");
+        socialHdr.setStyle("-fx-font-weight: bold; -fx-padding: 4 0 0 0;");
         triggersBox.getChildren().add(socialHdr);
         for (SocialRefusalScript s : bundle.socialScripts()) {
             Label l = new Label("— " + s.scenario() + ": " + s.script());
             l.setWrapText(true);
             triggersBox.getChildren().add(l);
         }
+        Label disc = new Label(bundle.disclaimer());
+        disc.setWrapText(true);
+        disc.getStyleClass().add("muted-label");
+        disc.setStyle("-fx-font-size: 11px;");
+        triggersBox.getChildren().add(disc);
     }
 
     private void renderWeekly(WeeklyAiReportResponse w) {
         weeklyReportBox.getChildren().clear();
         Label stats = new Label(String.format(
-                "Week %s to %s · Smoked: %d · Smoke-free days: %d · Cravings resisted: %d · Themes: %s",
-                w.weekStart(), w.weekEnd(), w.weeklyCigarettes(), w.totalSmokeFreeDays(),
-                w.cravingsResisted(), String.join(", ", w.commonEmotionalThemes())));
+                "%s – %s · Smoked: %d · Smoke-free days: %d · Resisted: %d",
+                w.weekStart(), w.weekEnd(), w.weeklyCigarettes(), w.totalSmokeFreeDays(), w.cravingsResisted()));
         stats.setWrapText(true);
+        stats.setStyle("-fx-font-weight: bold;");
         Label nar = new Label(w.narrativeSummary());
         nar.setWrapText(true);
-        Label next = new Label("Next Week's Gentle Focus: " + w.nextWeekGentlePlan());
+        Label next = new Label("Next focus: " + w.nextWeekGentlePlan());
         next.setWrapText(true);
-        next.setStyle("-fx-font-weight: bold;");
-        Label disc = new Label(w.disclaimer());
-        disc.setWrapText(true);
-        disc.getStyleClass().add("muted-label");
-        weeklyReportBox.getChildren().addAll(stats, nar, next, disc);
+        next.getStyleClass().add("muted-label");
+        weeklyReportBox.getChildren().addAll(stats, nar, next);
     }
 
     private void sendMessage() {

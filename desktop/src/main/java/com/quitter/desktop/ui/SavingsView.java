@@ -22,8 +22,8 @@ public class SavingsView extends ScrollPane {
     private final Label totalLbl = new Label("₹0");
     private final Label balanceNoteLbl = new Label();
 
-    private final TextField calcCigsField = new TextField("5");
-    private final TextField calcPriceField = new TextField("20");
+    private final TextField calcCigsField = new TextField();
+    private final TextField calcPriceField = new TextField();
     private final Label calcResultLbl = new Label();
 
     private final TextField goalTitleField = new TextField();
@@ -63,7 +63,9 @@ public class SavingsView extends ScrollPane {
         calcBtn.getStyleClass().add("secondary-btn");
         calcBtn.setOnAction(e -> runCalculator());
         calcCigsField.setPrefWidth(80);
+        calcCigsField.setPromptText("Cigs");
         calcPriceField.setPrefWidth(80);
+        calcPriceField.setPromptText("₹");
         FlowPane calcRow = new FlowPane(10, 8,
                 new Label("Cigs/day:"), calcCigsField,
                 new Label("Price/cig (₹):"), calcPriceField,

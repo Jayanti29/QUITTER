@@ -288,7 +288,7 @@
 
       <div id="ob-step-1" class="ob-step" style="display:grid;gap:10px;">
         <h2>Screen 01 · Create your Quitter space</h2>
-        <input id="ob-name" placeholder="What should we call you? (e.g. Jayanti)">
+        <input id="ob-name" placeholder="What should we call you?">
         <input id="ob-email" type="email" placeholder="Email address">
         <input id="ob-pass" type="password" placeholder="Password (min 6 characters)">
       </div>
@@ -310,9 +310,9 @@
       <div id="ob-step-3" class="ob-step hidden" style="display:grid;gap:10px;">
         <h2>Screen 03 · Understand your smoking habits</h2>
         <div class="grid">
-          <div><label class="small muted">Daily cigarettes</label><input id="ob-cigs" type="number" value="5" min="1"></div>
-          <div><label class="small muted">Price per cigarette (₹)</label><input id="ob-price" type="number" value="20" min="1"></div>
-          <div><label class="small muted">Years smoking</label><input id="ob-years" type="number" value="2" min="0"></div>
+          <div><label class="small muted">Daily cigarettes</label><input id="ob-cigs" type="number" placeholder="Daily cigarettes" min="1"></div>
+          <div><label class="small muted">Price per cigarette (₹)</label><input id="ob-price" type="number" placeholder="Price per cig (₹)" min="1"></div>
+          <div><label class="small muted">Years smoking</label><input id="ob-years" type="number" placeholder="Years smoking" min="0"></div>
         </div>
         <p class="small muted">When do you usually feel like smoking?</p>
         <div id="ob-triggers" class="row"></div>
@@ -464,7 +464,7 @@
             </div>
           </div>
           <div class="grid" style="margin-top:8px;">
-            <input id="tr-mood" placeholder="Mood (e.g. Hopeful, Stressed)" value="Hopeful">
+            <input id="tr-mood" placeholder="Mood (e.g. Hopeful, Stressed)">
             <input id="tr-notes" placeholder="Optional notes">
           </div>
           <div class="row" style="margin-top:10px;">
@@ -477,8 +477,8 @@
         <div class="card tint">
           <h3>Update Smoking Baseline <span class="small muted">(preserves historical log snapshots)</span></h3>
           <div class="row" style="margin-top:8px;">
-            <input id="tr-base-cigs" type="number" value="5" min="1" style="max-width:140px;" placeholder="Daily cigs">
-            <input id="tr-base-price" type="number" value="20" min="1" style="max-width:140px;" placeholder="Price ₹/cig">
+            <input id="tr-base-cigs" type="number" min="1" style="max-width:140px;" placeholder="Daily cigs">
+            <input id="tr-base-price" type="number" min="1" style="max-width:140px;" placeholder="Price ₹/cig">
             <button type="button" class="secondary" onclick="updateBaseline()">Update Baseline</button>
           </div>
         </div>
@@ -493,7 +493,7 @@
       <section id="page-lumi" class="page hidden" style="display:grid;gap:16px;">
         <div class="card">
           <h2>Talk to Lumi ✨</h2>
-          <p class="muted">Warm, non-judgmental AI companion — never shames relapses and never diagnoses medical conditions.</p>
+          <p class="muted">Your calm, judgment-free companion.</p>
           <div id="lumi-history" style="display:grid;gap:8px;max-height:280px;overflow-y:auto;margin:12px 0;"></div>
           <div class="row" style="margin-bottom:8px;">
             <button type="button" class="secondary" onclick="quickLumi('I feel bored right now')">I'm bored</button>
@@ -505,14 +505,14 @@
             <button type="button" class="primary" onclick="sendLumi()">Send ♡</button>
           </div>
         </div>
-        <div class="card tint">
-          <h3>Trigger Intelligence Engine &amp; Social Refusal Scripts</h3>
-          <div id="lumi-triggers" style="display:grid;gap:8px;margin-top:8px;"></div>
-        </div>
-        <div class="card pink">
-          <h3>Weekly AI Report &amp; Gentle Plan</h3>
-          <div id="lumi-weekly" style="display:grid;gap:6px;margin-top:8px;"></div>
-        </div>
+        <details class="card tint">
+          <summary style="cursor:pointer;font-weight:700;">Trigger Patterns &amp; Social Refusal Scripts</summary>
+          <div id="lumi-triggers" style="display:grid;gap:8px;margin-top:10px;"></div>
+        </details>
+        <details class="card pink">
+          <summary style="cursor:pointer;font-weight:700;">Weekly AI Summary</summary>
+          <div id="lumi-weekly" style="display:grid;gap:6px;margin-top:10px;"></div>
+        </details>
       </section>
 
       <!-- 4. MY TIMETABLE -->
@@ -582,7 +582,7 @@
         <div class="card row between">
           <div>
             <h2>Discover Yourself · Boredom Buster 🎨</h2>
-            <p class="muted">Hobbies, challenges &amp; books matched to your personality and time.</p>
+            <p class="muted">Ideas matched to your personality and available time.</p>
           </div>
           <div class="row">
             <select id="dc-mins" style="width:120px;" onchange="loadDiscover()">
@@ -593,13 +593,11 @@
         </div>
         <div id="dc-surprise" class="card pink hidden"></div>
         <div id="dc-cards" class="grid-wide"></div>
-        <div class="card tint">
-          <div class="row between">
-            <h3>Book Recommendation Library 📚</h3>
-            <div class="row"><input id="bk-q" placeholder="Search books..." style="width:200px;"><button type="button" class="secondary" onclick="loadBooks()">Search</button></div>
-          </div>
+        <details class="card tint">
+          <summary style="cursor:pointer;font-weight:700;">Book Recommendation Library 📚</summary>
+          <div class="row" style="margin-top:10px;"><input id="bk-q" placeholder="Search books..." style="width:200px;"><button type="button" class="secondary" onclick="loadBooks()">Search</button></div>
           <div id="bk-list" style="display:grid;gap:10px;margin-top:10px;"></div>
-        </div>
+        </details>
       </section>
 
       <!-- 7. FITNESS & YOGA -->
@@ -607,27 +605,29 @@
         <div class="card">
           <h2>Fitness, Yoga &amp; Mindful Recovery 🧘</h2>
           <p id="fit-stats" class="muted"></p>
-          <p id="fit-tip" class="small muted"></p>
           <div class="grid" style="margin-top:10px;">
-            <input id="fit-title" value="Morning Yoga Flow" placeholder="Session title">
+            <input id="fit-title" placeholder="Session name">
             <select id="fit-cat"><option>YOGA</option><option>WALKING</option><option>STRETCHING</option><option>BODYWEIGHT</option><option>CARDIO</option><option>BREATHING</option><option>MEDITATION</option></select>
             <select id="fit-lvl"><option>BEGINNER</option><option>INTERMEDIATE</option><option>ADVANCED</option></select>
-            <input id="fit-mins" type="number" value="10" min="1" placeholder="Minutes">
-            <input id="fit-stamina" type="number" value="7" min="1" max="10" placeholder="Stamina 1-10">
+            <input id="fit-mins" type="number" min="1" placeholder="Minutes">
+            <input id="fit-stamina" type="number" min="1" max="10" placeholder="Stamina 1–10">
           </div>
           <button type="button" class="primary" style="margin-top:10px;" onclick="logWorkout()">Log Session 🌸</button>
           <p id="fit-msg" class="muted" style="margin-top:6px;"></p>
         </div>
-        <div id="fit-catalog" class="grid-wide"></div>
+        <details class="card tint">
+          <summary style="cursor:pointer;font-weight:700;">Guided Routines by Level</summary>
+          <div id="fit-catalog" class="grid-wide" style="margin-top:10px;"></div>
+        </details>
         <div class="card"><h3>Recent Sessions</h3><div id="fit-logs" style="display:grid;gap:6px;margin-top:8px;"></div></div>
+        <p id="fit-tip" class="small muted"></p>
       </section>
 
       <!-- 8. NUTRITION -->
       <section id="page-nutrition" class="page hidden" style="display:grid;gap:16px;">
         <div class="card pink">
           <h2>Nutrition &amp; Hydration 🍋</h2>
-          <p id="nut-note" class="muted"></p>
-          <h3 id="nut-water" style="margin-top:10px;">0 / 8 glasses today</h3>
+          <h3 id="nut-water" style="margin-top:6px;">0 / 8 glasses today</h3>
           <div class="bar-track" style="margin:8px 0 12px;"><div id="nut-bar" class="bar-fill" style="width:0%;"></div></div>
           <div class="row">
             <button type="button" class="secondary" onclick="logWater('Plain Water')">+1 Plain Water</button>
@@ -636,8 +636,15 @@
             <button type="button" class="secondary" onclick="logWater('Watermelon Drink')">+1 Watermelon Drink</button>
           </div>
         </div>
-        <div id="nut-items" class="grid-wide"></div>
-        <div class="card"><h3>Simple Grocery List</h3><div id="nut-grocery" style="display:grid;gap:4px;margin-top:6px;"></div></div>
+        <details class="card">
+          <summary style="cursor:pointer;font-weight:700;">Hydrating Drinks &amp; Balanced Indian Meals</summary>
+          <div id="nut-items" class="grid-wide" style="margin-top:10px;"></div>
+        </details>
+        <details class="card tint">
+          <summary style="cursor:pointer;font-weight:700;">Simple Grocery List</summary>
+          <div id="nut-grocery" style="display:grid;gap:4px;margin-top:8px;"></div>
+        </details>
+        <p id="nut-note" class="small muted"></p>
       </section>
 
       <!-- 9. MY SAVINGS -->
@@ -651,8 +658,8 @@
         <div class="card tint">
           <h3>Cigarette Expense Calculator</h3>
           <div class="row" style="margin-top:8px;">
-            <input id="calc-cigs" type="number" value="5" style="max-width:120px;" placeholder="Cigs/day">
-            <input id="calc-price" type="number" value="20" style="max-width:120px;" placeholder="Price ₹">
+            <input id="calc-cigs" type="number" style="max-width:120px;" placeholder="Cigs/day">
+            <input id="calc-price" type="number" style="max-width:120px;" placeholder="Price ₹">
             <button type="button" class="secondary" onclick="runCalc()">Calculate</button>
             <span id="calc-out" class="muted"></span>
           </div>
@@ -1029,12 +1036,18 @@
       document.getElementById('lumi-history').innerHTML = hist.map(m =>
         `<div class="list-item ${m.role === 'USER' ? 'pink' : ''}"><span><strong>${m.role === 'USER' ? 'You' : 'Lumi'}:</strong> ${m.content}</span></div>`
       ).join('') || '<p class="muted">Say hello to Lumi!</p>';
-      document.getElementById('lumi-triggers').innerHTML = `<p class="small muted">${trig.disclaimer}</p>`
-        + trig.insights.map(i => `<div>• <strong>${i.triggerName}</strong> (${i.occurrences}): ${i.detectedPattern} → ${i.suggestedResponse}</div>`).join('')
-        + trig.timetableInterventions.map(iv => `<div>⏰ <strong>${iv.timeSlot} (${iv.riskyActivity}):</strong> ${iv.suggestedRoutine}</div>`).join('')
-        + '<h4 style="margin-top:6px;">Social Refusal Scripts</h4>'
-        + trig.socialScripts.map(s => `<div class="small">— <strong>${s.scenario}:</strong> ${s.script}</div>`).join('');
-      document.getElementById('lumi-weekly').innerHTML = `<div>${weekly.narrativeSummary}</div><div><strong>Next week plan:</strong> ${weekly.nextWeekGentlePlan}</div><div class="small muted">${weekly.disclaimer}</div>`;
+      document.getElementById('lumi-triggers').innerHTML =
+        (trig.insights.length
+          ? trig.insights.map(i => `<div>• <strong>${i.triggerName}</strong> (${i.occurrences}): ${i.suggestedResponse}</div>`).join('')
+          : '<div class="muted small">Log a few entries to unlock personalized trigger patterns.</div>')
+        + (trig.timetableInterventions.length ? `<div class="small" style="font-weight:700;">⏰ ${trig.timetableInterventions[0].timeSlot}: ${trig.timetableInterventions[0].suggestedRoutine}</div>` : '')
+        + '<div class="small" style="font-weight:700;margin-top:4px;">Refusal Scripts</div>'
+        + trig.socialScripts.map(s => `<div class="small">— <strong>${s.scenario}:</strong> ${s.script}</div>`).join('')
+        + `<div class="small muted">${trig.disclaimer}</div>`;
+      document.getElementById('lumi-weekly').innerHTML =
+        `<div class="small" style="font-weight:700;">${weekly.weekStart} – ${weekly.weekEnd} · Smoked: ${weekly.weeklyCigarettes} · Smoke-free: ${weekly.totalSmokeFreeDays} · Resisted: ${weekly.cravingsResisted}</div>`
+        + `<div>${weekly.narrativeSummary}</div>`
+        + `<div class="small muted">Next focus: ${weekly.nextWeekGentlePlan}</div>`;
     }
 
     async function quickLumi(msg) { document.getElementById('lumi-input').value = msg; sendLumi(); }
@@ -1140,11 +1153,19 @@
       ).join('') || '<p class="muted">No workouts logged yet.</p>';
     }
     async function logWorkout() {
+      const title = document.getElementById('fit-title').value.trim();
+      const mins = Number(document.getElementById('fit-mins').value || 0);
+      if (!title || mins < 1) {
+        document.getElementById('fit-msg').textContent = 'Enter a session name and duration (minutes).';
+        return;
+      }
       await api('/api/wellness/activities', 'POST', {
         category: document.getElementById('fit-cat').value, fitnessLevel: document.getElementById('fit-lvl').value,
-        title: document.getElementById('fit-title').value, durationMinutes: Number(document.getElementById('fit-mins').value || 10),
+        title, durationMinutes: mins,
         steps: 0, energyLevel: 7, perceivedStamina: Number(document.getElementById('fit-stamina').value || 7)
       });
+      document.getElementById('fit-title').value = '';
+      document.getElementById('fit-mins').value = '';
       document.getElementById('fit-msg').textContent = 'Session logged 🌸';
       loadFitness();
     }
@@ -1174,7 +1195,13 @@
       ).join('') || '<p class="muted">Add a personal savings reward goal above.</p>';
     }
     async function runCalc() {
-      const r = await api(`/api/savings/calculator?dailyCigarettes=${document.getElementById('calc-cigs').value}&pricePerCigarette=${document.getElementById('calc-price').value}`);
+      const cigs = Number(document.getElementById('calc-cigs').value);
+      const price = Number(document.getElementById('calc-price').value);
+      if (!(cigs > 0 && price > 0)) {
+        document.getElementById('calc-out').textContent = 'Enter daily cigarettes and price per cigarette.';
+        return;
+      }
+      const r = await api(`/api/savings/calculator?dailyCigarettes=${cigs}&pricePerCigarette=${price}`);
       document.getElementById('calc-out').textContent = `Daily ₹${Math.round(r.dailyCost)} · Weekly ₹${Math.round(r.weeklyCost)} · Monthly ₹${Math.round(r.monthlyCost)} · Yearly ₹${Math.round(r.yearlyCost)}`;
     }
     async function addGoal() { await api('/api/savings/goals', 'POST', { title: document.getElementById('gl-title').value, targetAmount: Number(document.getElementById('gl-amt').value) }); document.getElementById('gl-title').value = ''; loadSavings(); }

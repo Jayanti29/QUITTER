@@ -583,3 +583,27 @@
     -fx-padding: 0;
     -fx-opacity: 0;
 }
+
+.titled-pane > .title {
+    -fx-background-color: rgba(255, 255, 255, 0.92);
+    -fx-background-radius: 16;
+    -fx-border-color: rgba(205, 187, 239, 0.45);
+    -fx-border-radius: 16;
+    -fx-padding: 12 16;
+    -fx-font-weight: bold;
+    -fx-text-fill: #51465B;
+}
+
+.titled-pane:expanded > .title {
+    -fx-background-radius: 16 16 0 0;
+    -fx-border-radius: 16 16 0 0;
+}
+
+.titled-pane > *.content {
+    -fx-background-color: rgba(255, 255, 255, 0.94);
+    -fx-background-radius: 0 0 16 16;
+    -fx-border-color: rgba(205, 187, 239, 0.45);
+    -fx-border-width: 0 1 1 1;
+    -fx-border-radius: 0 0 16 16;
+    -fx-padding: 14 16;
+}
